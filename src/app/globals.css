@@ -1,26 +1,87 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fcfbf0;
+  --surface: #f7f3df;
+  --card: #fffdf7;
+  --foreground: #1e293b;
+  --primary: #1d4ed8;
+  --primary-dark: #1e40af;
+  --accent: #facc15;
+  --accent-deep: #eab308;
+  --border-warm: #eadfa8;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+/* Subtle 3D elevation utilities matching clean school aesthetic */
+.card-3d {
+  box-shadow:
+    0 10px 26px -12px rgba(22, 62, 166, 0.14),
+    0 4px 0 0 #e4dec0;
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 250ms ease;
+}
+
+.card-3d:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 20px 36px -14px rgba(29, 78, 216, 0.22),
+    0 6px 0 0 #eab308;
+}
+
+.btn-3d-blue {
+  box-shadow: 0 4px 0 0 #12348c;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.btn-3d-blue:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 0 #12348c;
+}
+
+.btn-3d-blue:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #12348c;
+}
+
+.btn-3d-yellow {
+  box-shadow: 0 4px 0 0 #ca8a04;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.btn-3d-yellow:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 0 #ca8a04;
+}
+
+.btn-3d-yellow:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #ca8a04;
 }

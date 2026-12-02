@@ -1,0 +1,14 @@
+LEMBAR KERJA SISWA - INFORMATIKA KELAS 7
+Lab Informatika SMP Santo Hilarius Parittiga
+Topik: Pengenalan Sistem Komputer & Manajemen File
+
+1. Identifikasi 4 kelompok perangkat keras pada meja praktikum:
+   - Input      : ___________________________
+   - Process    : ___________________________
+   - Output     : ___________________________
+   - Storage    : ___________________________
+
+2. Buat struktur folder di direktori kerjamu:
+   Tugas_Informatika/Kelas7/Pertemuan_01/catatan.txt
+
+3. Sebelum meninggalkan ruang lab, pastikan seluruh aplikasi ditutup dan lakukan Shut Down dengan benar.

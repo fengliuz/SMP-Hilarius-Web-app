@@ -1,0 +1,17 @@
+LEMBAR PENGAMATAN JARINGAN LOKAL (LAN) - INFORMATIKA KELAS 9
+Lab Informatika SMP Santo Hilarius Parittiga
+
+Nama Siswa : ___________________________
+Nomor Meja : ___________________________
+
+1. Jalankan perintah "ipconfig" (Windows) atau "ip addr" (Linux) di Terminal.
+   Alamat IPv4 PC kamu : ___________________________
+
+2. Jalankan perintah "ping" ke gateway / server lab sesuai arahan guru.
+   Status balasan (Reply) : ___________________________
+   Rata-rata waktu (ms)   : ___________________________
+
+3. Tuliskan 3 kebiasaan aman saat menggunakan komputer bersama di ruang lab:
+   a. _________________________________________________
+   b. _________________________________________________
+   c. _________________________________________________

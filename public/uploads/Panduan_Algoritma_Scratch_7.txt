@@ -1,0 +1,12 @@
+PANDUAN PRAKTIKUM SCRATCH - INFORMATIKA KELAS 7
+Lab Informatika SMP Santo Hilarius Parittiga
+Proyek: Mini Game Tangkap Bintang
+
+Langkah Praktikum:
+1. Buka Scratch Desktop di PC lab.
+2. Pilih sprite Kucing (Pemain) dan tambahkan sprite Star (Target).
+3. Buat variabel bernama "Skor" dan atur menjadi 0 saat bendera hijau diklik.
+4. Gerakkan pemain dengan tombol Panah Kiri dan Panah Kanan.
+5. Jika sprite Pemain menyentuh Bintang:
+   - Tambah Skor sebesar 1
+   - Pindahkan Bintang ke posisi acak di atas panggung.

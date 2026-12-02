@@ -1,0 +1,15 @@
+DATASET LATIHAN SPREADSHEET - INFORMATIKA KELAS 8
+Lab Informatika SMP Santo Hilarius Parittiga
+
+No,Nama Siswa,Nilai Praktikum,Keterangan
+1,Andi Pratama,85,
+2,Bella Lestari,72,
+3,Candra Wijaya,90,
+4,Dina Kartika,78,
+5,Eko Saputra,68,
+6,Fanny Aurelia,94,
+
+Tugas Rumus:
+- Isi kolom Keterangan menggunakan fungsi IF (batas tuntas >= 75).
+- Hitung Total, Rata-Rata (AVERAGE), Nilai Tertinggi (MAX), dan Terendah (MIN).
+- Hitung jumlah siswa yang Tuntas menggunakan COUNTIF.
