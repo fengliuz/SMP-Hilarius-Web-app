@@ -11,6 +11,7 @@ const navItems = [
   { label: "Beranda", href: "/" },
   { label: "Tentang", href: "/#tentang" },
   { label: "Katalog Materi", href: "/materi" },
+  { label: "Papan Ide", href: "/notes" },
   { label: "Tata Tertib", href: "/#tata-tertib" },
 ];
 
@@ -73,7 +74,7 @@ export default function Navbar() {
         {/* Desktop Navigation */}
         <nav
           aria-label="Navigasi Utama"
-          className="hidden items-center gap-1.5 md:flex"
+          className="hidden items-center gap-1 lg:flex"
         >
           {navItems.map((item) => {
             const active = isActive(item.href);
@@ -81,7 +82,7 @@ export default function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-xl px-4 py-2 text-sm font-bold transition-all ${
+                className={`rounded-xl px-3.5 py-2 text-sm font-bold transition-all ${
                   active
                     ? "bg-[#FEF9C3] text-[#1D4ED8] ring-1 ring-[#EAB308]/60"
                     : "text-slate-700 hover:bg-[#F6F2DC] hover:text-[#1D4ED8]"
@@ -109,7 +110,7 @@ export default function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E4DEC0] bg-[#F6F2DC] text-slate-800 transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E4DEC0] bg-[#F6F2DC] text-slate-800 transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] lg:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -118,7 +119,7 @@ export default function Navbar() {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="border-t border-[#E4DEC0] bg-[#F6F2DC] px-4 py-4 md:hidden">
+        <div className="border-t border-[#E4DEC0] bg-[#F6F2DC] px-4 py-4 lg:hidden">
           <nav aria-label="Navigasi Seluler" className="flex flex-col gap-1.5">
             {navItems.map((item) => {
               const active = isActive(item.href);
