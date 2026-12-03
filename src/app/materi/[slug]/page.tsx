@@ -3,41 +3,38 @@ import { notFound } from "next/navigation";
 import CourseReader from "@/components/CourseReader";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
-import { courses } from "@/data/mockData";
+import { getPublishedCourseBySlug, getPublishedCourses } from "@/lib/courses";
 
 interface DetailMateriPageProps {
   params: Promise<{ slug: string }>;
 }
 
+/** Slug pengganti saat database belum berisi materi (Next butuh minimal satu). */
+const PLACEHOLDER_SLUG = "__belum-ada-materi__";
+
 export async function generateStaticParams() {
-  return courses.map((course) => ({
-    slug: course.slug,
-  }));
+  const courses = await getPublishedCourses();
+  if (courses.length === 0) return [{ slug: PLACEHOLDER_SLUG }];
+  return courses.map((course) => ({ slug: course.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: DetailMateriPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: DetailMateriPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const course = courses.find((item) => item.slug === slug);
+  const course = await getPublishedCourseBySlug(slug);
 
   if (!course) {
-    return {
-      title: "Materi Tidak Ditemukan | Lab Informatika SMP St. Hilarius",
-    };
+    return { title: "Materi Tidak Ditemukan | Lab Informatika SMP St. Hilarius" };
   }
 
   return {
     title: `${course.title} | Lab Informatika SMP St. Hilarius Parittiga`,
-    description: course.summary,
+    description: course.summary ?? undefined,
   };
 }
 
-export default async function DetailMateriPage({
-  params,
-}: DetailMateriPageProps) {
+export default async function DetailMateriPage({ params }: DetailMateriPageProps) {
   const { slug } = await params;
-  const course = courses.find((item) => item.slug === slug);
+  const course = await getPublishedCourseBySlug(slug);
 
   if (!course) {
     notFound();

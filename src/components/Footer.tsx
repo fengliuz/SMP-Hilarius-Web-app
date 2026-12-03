@@ -103,10 +103,10 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/#perangkat-lunak"
+                  href="/notes"
                   className="font-semibold text-slate-700 transition-colors hover:text-[#1D4ED8]"
                 >
-                  Perangkat Lunak Lab
+                  Papan Ide &amp; Catatan Siswa
                 </Link>
               </li>
               <li>

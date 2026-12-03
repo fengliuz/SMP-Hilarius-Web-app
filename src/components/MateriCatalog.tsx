@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { BookOpen, RotateCcw, Search, X } from "lucide-react";
 import CourseCard from "@/components/CourseCard";
-import type { Course, GradeLevel } from "@/data/mockData";
+import type { Course, GradeLevel } from "@/data/courseTypes";
 
 interface MateriCatalogProps {
   courses: Course[];
@@ -25,8 +25,8 @@ export default function MateriCatalog({ courses }: MateriCatalogProps) {
       const matchesQuery =
         query === "" ||
         course.title.toLowerCase().includes(query) ||
-        course.summary.toLowerCase().includes(query) ||
-        course.category.toLowerCase().includes(query);
+        (course.summary ?? "").toLowerCase().includes(query) ||
+        (course.category ?? "").toLowerCase().includes(query);
       return matchesGrade && matchesQuery;
     });
   }, [courses, selectedGrade, searchQuery]);
