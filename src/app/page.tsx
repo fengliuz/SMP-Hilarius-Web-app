@@ -20,16 +20,20 @@ import Footer from "@/components/Footer";
 import Globe3D from "@/components/Globe3D";
 import Navbar from "@/components/Navbar";
 import {
-  courses,
   labInfo,
   labRules,
   labSoftwareList,
   schoolPhilosophy,
-  type GradeLevel,
   type LabRule,
 } from "@/data/mockData";
+import {
+  getDurationLabel,
+  getGradeLabel,
+  type GradeLevel,
+} from "@/data/courseTypes";
+import { getPublishedCourses } from "@/lib/courses";
 
-function getGradeBadgeStyle(grade: GradeLevel) {
+function getGradeBadgeStyle(grade: GradeLevel | null) {
   switch (grade) {
     case "Kelas 7":
       return "bg-[#FEF9C3] text-amber-950 ring-1 ring-[#EAB308]";
@@ -37,6 +41,8 @@ function getGradeBadgeStyle(grade: GradeLevel) {
       return "bg-[#1D4ED8] text-white ring-1 ring-[#1D4ED8]";
     case "Kelas 9":
       return "bg-slate-900 text-[#FACC15] ring-1 ring-slate-900";
+    default:
+      return "bg-[#F6F2DC] text-slate-800 ring-1 ring-[#E4DEC0]";
   }
 }
 
@@ -55,8 +61,15 @@ function getRuleCategoryStyle(category: LabRule["category"]) {
 
 const pillarIcons = [Heart, Sparkles, Lightbulb];
 
-export default function HomePage() {
-  const popularCourses = courses.filter((course) => course.isPopular).slice(0, 4);
+export default async function HomePage() {
+  const allCourses = await getPublishedCourses();
+  const pinned = allCourses.filter((course) => course.isPopular);
+  // Bila belum ada yang ditandai "Materi Pilihan", tampilkan materi terbaru
+  const popularCourses = (
+    pinned.length > 0
+      ? pinned
+      : [...allCourses].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  ).slice(0, 4);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FCFBF2] text-slate-900">
@@ -353,20 +366,24 @@ export default function HomePage() {
                             course.grade
                           )}`}
                         >
-                          {course.grade}
+                          {getGradeLabel(course.grade)}
                         </span>
-                        <span className="text-xs font-bold text-[#1D4ED8]">
-                          {course.category}
-                        </span>
+                        {course.category && (
+                          <span className="text-xs font-bold text-[#1D4ED8]">
+                            {course.category}
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="text-lg font-extrabold leading-snug text-slate-900 transition-colors group-hover:text-[#1D4ED8]">
                         {course.title}
                       </h3>
 
-                      <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-slate-600">
-                        {course.summary}
-                      </p>
+                      {course.summary && (
+                        <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-slate-600">
+                          {course.summary}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -374,7 +391,7 @@ export default function HomePage() {
                     <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-700">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="h-3.5 w-3.5 text-[#1D4ED8]" />
-                        {course.estimatedMinutes} menit
+                        {getDurationLabel(course) ?? "Fleksibel"}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <Layers className="h-3.5 w-3.5 text-[#1D4ED8]" />

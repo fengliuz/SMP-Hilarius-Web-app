@@ -28,7 +28,9 @@ export async function loginAdmin(_prev: LoginState, formData: FormData): Promise
   }
 
   await createAdminSession();
-  redirect("/admin");
+  const target = formData.get("redirectTo");
+  // Hanya boleh kembali ke halaman admin sendiri (cegah open redirect)
+  redirect(typeof target === "string" && /^\/admin(\/[\w\-/]*)?$/.test(target) ? target : "/admin");
 }
 
 export async function logoutAdmin() {

@@ -6,7 +6,7 @@ import { loginAdmin, type LoginState } from "@/app/admin/actions";
 
 const initialState: LoginState = { error: null };
 
-export default function AdminLoginForm() {
+export default function AdminLoginForm({ redirectTo = "/admin" }: { redirectTo?: string }) {
   const [state, formAction, pending] = useActionState(loginAdmin, initialState);
 
   return (
@@ -28,6 +28,8 @@ export default function AdminLoginForm() {
           <p className="text-xs font-medium text-slate-600">Khusus guru &amp; pengelola laboratorium.</p>
         </div>
       </div>
+
+      <input type="hidden" name="redirectTo" value={redirectTo} />
 
       <label htmlFor="admin-password" className="text-sm font-extrabold text-[#1E293B]">
         Kata Sandi

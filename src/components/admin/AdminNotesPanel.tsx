@@ -4,14 +4,13 @@ import { useMemo, useState, useTransition } from "react";
 import {
   HatGlasses,
   LoaderCircle,
-  LogOut,
   Search,
   StickyNote,
   Trash2,
   UserRound,
   X,
 } from "lucide-react";
-import { deleteNote, logoutAdmin } from "@/app/admin/actions";
+import { deleteNote } from "@/app/admin/actions";
 import type { Note, NoteColorTheme } from "@/data/notesData";
 
 interface AdminNotesPanelProps {
@@ -69,27 +68,16 @@ export default function AdminNotesPanel({ notes }: AdminNotesPanelProps) {
 
   return (
     <div className="space-y-6">
-      {/* Ringkasan & keluar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-[#EADFA8] bg-[#FFFDF7] p-4 shadow-[0_8px_24px_-12px_rgba(29,78,216,0.12)] sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-3 text-sm font-bold text-[#1E293B]">
-          <span className="inline-flex items-center gap-2 rounded-xl bg-[#F7F3DF] px-3.5 py-2">
-            <StickyNote className="h-4 w-4 text-[#1D4ED8]" />
-            {notes.length} catatan
-          </span>
-          <span className="inline-flex items-center gap-2 rounded-xl bg-[#F7F3DF] px-3.5 py-2">
-            <HatGlasses className="h-4 w-4 text-slate-500" />
-            {anonCount} anonim
-          </span>
-        </div>
-        <form action={logoutAdmin}>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#EADFA8] bg-[#F7F3DF] px-4 py-2 text-sm font-bold text-[#1E293B] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
-          >
-            <LogOut className="h-4 w-4" />
-            Keluar
-          </button>
-        </form>
+      {/* Ringkasan */}
+      <div className="flex flex-wrap gap-3 text-sm font-bold text-[#1E293B]">
+        <span className="inline-flex items-center gap-2 rounded-xl border border-[#EADFA8] bg-[#FFFDF7] px-3.5 py-2">
+          <StickyNote className="h-4 w-4 text-[#1D4ED8]" />
+          {notes.length} catatan
+        </span>
+        <span className="inline-flex items-center gap-2 rounded-xl border border-[#EADFA8] bg-[#FFFDF7] px-3.5 py-2">
+          <HatGlasses className="h-4 w-4 text-slate-500" />
+          {anonCount} anonim
+        </span>
       </div>
 
       {/* Pencarian */}

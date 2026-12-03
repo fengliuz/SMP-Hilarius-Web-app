@@ -38,7 +38,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## Database (SQLite + Drizzle) & Admin
 
 1. Salin `.env.example` menjadi `.env.local`, lalu isi `ADMIN_PASSWORD`.
-2. Siapkan database (migrasi + catatan contoh bila masih kosong):
+2. Siapkan database (migrasi + materi & catatan contoh bila masih kosong):
    ```bash
    bun run db:setup
    ```
@@ -47,6 +47,9 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 3. Jalankan `bun run dev` (atau `bun run build && bun run start` untuk PC server lab).
 
 - Papan Ide: `/notes` — catatan tersimpan permanen dan diperbarui otomatis tiap 30 detik.
+- Kelola materi: `/admin/materi` — buat, ubah, hapus materi. Hanya judul yang wajib; bab, file praktikum
+  (unggah ke `data/uploads`, diunduh lewat `/berkas/...`), dan kuis semuanya opsional.
 - Moderasi: `/admin` — masuk dengan `ADMIN_PASSWORD`, lalu hapus catatan yang kurang pantas.
 - Ubah skema di `src/db/schema.ts`, lalu jalankan `bun run db:generate` untuk membuat file migrasi baru.
 - `bun run db:studio` membuka Drizzle Studio untuk melihat isi database.
+- Pasang di server lab (Debian + nginx + HTTPS self-signed): lihat [DEPLOY.md](DEPLOY.md).

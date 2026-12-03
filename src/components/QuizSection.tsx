@@ -8,14 +8,14 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
-import type { QuizQuestion } from "@/data/mockData";
+import type { QuizQuestion } from "@/data/courseTypes";
 
 interface QuizSectionProps {
   questions: QuizQuestion[];
   courseTitle?: string;
 }
 
-const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
+const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"] as const;
 
 export default function QuizSection({
   questions,
@@ -185,10 +185,12 @@ export default function QuizSection({
                           OPTION_LETTERS[item.correctIndex]
                         }.`}
                   </p>
-                  <p className="mt-1">
-                    <span className="font-bold">Pembahasan:</span>{" "}
-                    {item.explanation}
-                  </p>
+                  {item.explanation && (
+                    <p className="mt-1">
+                      <span className="font-bold">Pembahasan:</span>{" "}
+                      {item.explanation}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
