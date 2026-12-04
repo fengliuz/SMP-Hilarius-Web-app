@@ -34,7 +34,6 @@ export interface Chapter {
 export interface QuizQuestion {
   id: string;
   question: string;
-  /** 2–6 pilihan jawaban */
   options: string[];
   correctIndex: number;
   explanation?: string;

@@ -165,13 +165,7 @@ export const schoolPhilosophy: SchoolPhilosophy = {
       description:
         "Menggunakan pengetahuan teknologi dan informatika untuk membantu sesama, berbagi ilmu, dan memberi dampak positif di sekolah.",
     },
-    {
-      id: "pil-karya",
-      title: "Tunas Karya yang Kreatif",
-      latinTag: "Inovasi",
-      description:
-        "Berani mencoba, berpikir kritis, dan tekun menyelesaikan masalah melalui algoritma, pengolahan data, serta karya digital.",
-    },
+
   ],
 };
 

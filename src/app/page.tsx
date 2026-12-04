@@ -14,11 +14,12 @@ import {
   Layers,
   Lightbulb,
   ShieldCheck,
-  Sparkles,
+  HandHeart,
 } from "lucide-react";
 import Footer from "@/components/Footer";
 import Globe3D from "@/components/Globe3D";
 import Navbar from "@/components/Navbar";
+import Atom3D from "@/components/3d/Atom3D";
 import {
   labInfo,
   labRules,
@@ -59,7 +60,7 @@ function getRuleCategoryStyle(category: LabRule["category"]) {
   }
 }
 
-const pillarIcons = [Heart, Sparkles, Lightbulb];
+const pillarIcons = [Heart, HandHeart, Lightbulb];
 
 export default async function HomePage() {
   const allCourses = await getPublishedCourses();
@@ -77,7 +78,7 @@ export default async function HomePage() {
 
       <main className="flex-1">
         {/* 1. HERO SECTION: FOTO GEDUNG SEKOLAH BESAR + EFEK FADING + BOLA DUNIA 3D */}
-        <section className="relative overflow-hidden border-b-4 border-[#EAB308] bg-[#FCFBF2]">
+        <section className="relative overflow-hidden border-b-4 border-[#EAB308] bg-[#FCFBF2] min-h-[calc(100vh-4rem)]">
           {/* Background Foto Sekolah */}
           <div aria-hidden="true" className="absolute inset-0">
             <Image
@@ -89,23 +90,23 @@ export default async function HomePage() {
               className="object-cover object-center opacity-55"
             />
             {/* Fading horizontal dari kiri (#FCFBF2 pekat agar teks bersih) ke kanan */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#FCFBF2] via-[#FCFBF2]/85 to-[#FCFBF2]/45" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#ffffffad] via-[#FCFBF2]/85 to-[#FCFBF2]/45" />
             {/* Fading vertikal atas & bawah agar menyatu lembut dengan latar halaman */}
             <div className="absolute inset-0 bg-gradient-to-b from-[#FCFBF2]/75 via-transparent to-[#FCFBF2]" />
           </div>
 
           <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-20">
             {/* Kiri: Teks Pengantar & Tombol CTA 3D */}
-            <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#EAB308] bg-[#FEF9C3]/95 px-4 py-1.5 text-xs font-extrabold tracking-wide text-slate-900 shadow-xs backdrop-blur-xs">
-                <GraduationCap className="h-4 w-4 text-[#1D4ED8]" />
+            <div className="space-y-6 lg:col-span-7 ">
+              <div className="inline-flex items-center gap-5 rounded-full border border-[#EAB308] bg-[#FEF9C3]/95 px-4 py-1.5 text-xs font-extrabold tracking-wide text-slate-900 shadow-xs backdrop-blur-xs">
+                <GraduationCap className="h-10 w-4 text-[#1D4ED8]" />
                 <span>{labInfo.schoolName}</span>
               </div>
 
               <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
                 Belajar Informatika Mandiri di{" "}
                 <span className="relative inline-block text-[#1D4ED8]">
-                  Lab St. Hilarius
+                  Lab SMP Hilarius
                   <span
                     aria-hidden="true"
                     className="absolute -bottom-1 left-0 h-2.5 w-full rounded-full bg-[#FACC15]/85"
@@ -114,9 +115,8 @@ export default async function HomePage() {
               </h1>
 
               <p className="max-w-xl rounded-2xl bg-[#FCFBF2]/75 p-4 text-base leading-relaxed text-slate-800 backdrop-blur-xs sm:text-lg">
-                Ruang belajar digital untuk siswa Kelas 7, 8, dan 9. Pelajari
-                materi Informatika secara terstruktur, salin contoh kode, unduh
-                berkas praktikum, dan kerjakan latihan soal secara mandiri.
+                Ruang Belajar Publik untuk kelas 7 , 8 , 9 SMP Hilarius. Akses Jaringan Lokal dalam Lab dan mulai memahami materi
+                secara mandiri melalui web <span className="font-bold text-[#1D4ED8]"> hilarius.com</span> ataupun Akses Jaringan internet dan akses situs melalui <span className="font-bold texx text-[#FACC15]">{"hilarius.vercel.app"}</span>
               </p>
 
               {/* Tombol CTA 3D */}
@@ -163,21 +163,21 @@ export default async function HomePage() {
                   />
                   <div className="relative overflow-hidden rounded-3xl border-2 border-[#EAB308] bg-[#FCFBF2] p-6 shadow-md sm:p-7">
                     <div className="mb-5 text-center">
-                      <span className="inline-block rounded-full bg-[#FEF9C3] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-900 ring-1 ring-[#EAB308]">
+                      <span className="inline-block a. rounded-full bg-[#FEF9C3] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-900 ring-1 ring-[#EAB308]">
                         Identitas &amp; Naungan Sekolah
                       </span>
                     </div>
 
                     {/* Kedua Logo Berdampingan */}
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="flex flex-col items-center rounded-2xl border border-[#E4DEC0] bg-white p-4 text-center shadow-xs">
-                        <div className="relative h-24 w-24">
+                      <div className="hover:scale-110 transition flex flex-col items-center rounded-2xl border border-[#E4DEC0] bg-white p-4 text-center shadow-xs">
+                        <div className="relative h-24 w-24 ">
                           <Image
                             src="/images/logo-yayasan.png"
                             alt="Logo Yayasan Tunas Karya Keuskupan Pangkalpinang"
                             fill
                             sizes="96px"
-                            className="object-contain"
+                            className="object-contain "
                           />
                         </div>
                         <p className="mt-3 text-xs font-extrabold text-[#1D4ED8]">
@@ -188,7 +188,7 @@ export default async function HomePage() {
                         </p>
                       </div>
 
-                      <div className="flex flex-col items-center rounded-2xl border border-[#E4DEC0] bg-white p-4 text-center shadow-xs">
+                      <div className="hover:scale-110 transition flex flex-col items-center rounded-2xl border border-[#E4DEC0] bg-white p-4 text-center shadow-xs">
                         <div className="relative h-24 w-24">
                           <Image
                             src="/images/logo-hilarius.png"
@@ -208,7 +208,7 @@ export default async function HomePage() {
                     </div>
 
                     {/* Pita Motto Sekolah */}
-                    <div className="mt-5 rounded-2xl border-b-4 border-[#CA8A04] bg-[#FACC15] px-4 py-3 text-center">
+                    <div className="hover:-translate-y-1.5 transition mt-5 rounded-2xl border-b-4 border-[#CA8A04] bg-[#FACC15] px-4 py-3 text-center">
                       <p className="text-sm font-extrabold uppercase tracking-widest text-slate-900">
                         &ldquo;{schoolPhilosophy.motto}&rdquo;
                       </p>
@@ -235,7 +235,7 @@ export default async function HomePage() {
                   </p>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2">
                   {schoolPhilosophy.pillars.map((pillar, idx) => {
                     const IconComp = pillarIcons[idx % pillarIcons.length];
                     return (
