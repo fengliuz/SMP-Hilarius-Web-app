@@ -18,11 +18,16 @@ import { courses, notes } from "../src/db/schema";
 import { parseCourseInput } from "../src/lib/course-input";
 
 const url = process.env.DATABASE_URL ?? "file:./data/lab.db";
+const authToken = process.env.DATABASE_AUTH_TOKEN;
+
 if (url.startsWith("file:")) {
   mkdirSync(path.dirname(path.resolve(url.slice("file:".length))), { recursive: true });
 }
 
-const client = createClient({ url });
+const client = createClient({
+  url,
+  ...(authToken ? { authToken } : {}),
+});
 const db = drizzle(client);
 
 await migrate(db, { migrationsFolder: "./drizzle" });
