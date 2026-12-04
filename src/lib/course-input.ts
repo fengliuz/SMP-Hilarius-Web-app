@@ -19,9 +19,9 @@ import {
 const LIMITS = {
   title: 160,
   slug: 80,
-  short: 200,
+  short: 500,
   summary: 1_000,
-  content: 50_000,
+  content: 100_000,
   code: 20_000,
   listItems: 50,
   chapters: 60,
