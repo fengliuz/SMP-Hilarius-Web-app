@@ -115,8 +115,8 @@ export default async function HomePage() {
               </h1>
 
               <p className="max-w-xl rounded-2xl bg-[#FCFBF2]/75 p-4 text-base leading-relaxed text-slate-800 backdrop-blur-xs sm:text-lg">
-                Ruang Belajar Privat untuk kelas 7 , 8 , 9 SMP Hilarius. Akses Jaringan Lokal dalam Lab dan mulai memahami materi
-                secara mandiri melalui web "hilarius.com"
+                Ruang Belajar Publik untuk kelas 7 , 8 , 9 SMP Hilarius. Akses Jaringan Lokal dalam Lab dan mulai memahami materi
+                secara mandiri melalui web <span className="font-bold text-[#1D4ED8]"> hilarius.com</span> ataupun Akses Jaringan internet dan akses situs melalui <span className="font-bold texx text-[#FACC15]">{"hilarius.vercel.app"}</span>
               </p>
 
               {/* Tombol CTA 3D */}
