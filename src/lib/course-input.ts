@@ -54,11 +54,39 @@ function id(v: unknown): string {
   return s || crypto.randomUUID();
 }
 
+function sanitizeSafeUrl(rawUrl: string): string | undefined {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("/")) {
+    if (trimmed.startsWith("//")) return undefined;
+    return trimmed;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.toString();
+      }
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+function normalizeEmbedUrl(rawInput: unknown): string | undefined {
+  const text = str(rawInput, 2_000);
+  if (!text) return undefined;
+  const iframeSrcMatch = text.match(/<iframe[^>]*\ssrc\s*=\s*["']([^"']+)["']/i);
+  const candidate = iframeSrcMatch ? iframeSrcMatch[1] : text;
+  return sanitizeSafeUrl(candidate);
+}
+
 export function slugify(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/&/g, " dan ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
@@ -67,7 +95,6 @@ export function slugify(text: string): string {
 }
 
 function stringList(v: unknown): string[] {
-  // Terima array atau teks satu-item-per-baris
   const items = typeof v === "string" ? v.split("\n") : asArray(v);
   return items
     .map((item) => str(item, LIMITS.short))
@@ -79,8 +106,23 @@ function chapter(raw: unknown): Chapter | null {
   const c = asObject(raw);
   const title = str(c.title, LIMITS.title);
   const content = str(c.content, LIMITS.content);
-  const codeSnippet = typeof c.codeSnippet === "string" ? c.codeSnippet.replace(/\r\n/g, "\n").replace(/\s+$/, "").slice(0, LIMITS.code) : "";
-  if (!title && !content && !codeSnippet) return null; // bab kosong dibuang
+  const codeSnippet =
+    typeof c.codeSnippet === "string"
+      ? c.codeSnippet.replace(/\r\n/g, "\n").replace(/\s+$/, "").slice(0, LIMITS.code)
+      : "";
+  const imageUrl = sanitizeSafeUrl(str(c.imageUrl, 1_000));
+  const imageCaption = imageUrl ? optStr(c.imageCaption, LIMITS.short) : undefined;
+  const imageAlt = imageUrl
+    ? optStr(c.imageAlt, LIMITS.short) ?? imageCaption ?? (title || "Ilustrasi materi")
+    : undefined;
+
+  const embedUrl = normalizeEmbedUrl(c.embedUrl);
+  const embedTitle = embedUrl
+    ? optStr(c.embedTitle, LIMITS.short) ?? "Pratinjau Tautan Interaktif"
+    : undefined;
+  const embedCaption = embedUrl ? optStr(c.embedCaption, LIMITS.short) : undefined;
+
+  if (!title && !content && !codeSnippet && !imageUrl && !embedUrl) return null;
 
   const calloutRaw = asObject(c.callout);
   const calloutTitle = str(calloutRaw.title, LIMITS.short);
@@ -95,6 +137,12 @@ function chapter(raw: unknown): Chapter | null {
     summary: optStr(c.summary, LIMITS.summary),
     durationMinutes: optInt(c.durationMinutes, 600),
     content,
+    imageUrl,
+    imageCaption,
+    imageAlt,
+    embedUrl,
+    embedTitle,
+    embedCaption,
     callout:
       calloutTitle || calloutContent
         ? { type: calloutType, title: calloutTitle, content: calloutContent }
@@ -112,7 +160,6 @@ function question(raw: unknown): QuizQuestion | null {
   const rawOptions = asArray(q.options).slice(0, MAX_QUIZ_OPTIONS);
   const rawCorrect = typeof q.correctIndex === "number" ? q.correctIndex : Number(q.correctIndex);
 
-  // Buang opsi kosong sambil menjaga jawaban benar tetap menunjuk opsi yang sama
   const options: string[] = [];
   let correctIndex = -1;
   rawOptions.forEach((opt, i) => {
@@ -134,15 +181,40 @@ function question(raw: unknown): QuizQuestion | null {
 
 function practiceFile(raw: unknown): PracticeFile | null {
   const f = asObject(raw);
-  const url = str(f.url, 500);
-  // Hanya tautan lokal (/...) atau http(s) — cegah javascript: dsb.
-  if (!url || !(url.startsWith("/") || /^https?:\/\//i.test(url))) return null;
+  const url = sanitizeSafeUrl(str(f.url, 500));
+  if (!url) return null;
+
+  const isExternalUrl = /^https?:\/\//i.test(url);
+  const isLink = f.isLink === true || (isExternalUrl && f.isLink !== false);
+
+  if (isLink) {
+    let hostLabel = "Tautan";
+    try {
+      hostLabel = isExternalUrl ? new URL(url).hostname.replace(/^www\./i, "") : "Tautan";
+    } catch {
+      hostLabel = "Tautan";
+    }
+    return {
+      id: id(f.id),
+      title: str(f.title, LIMITS.short) || hostLabel,
+      url,
+      isLink: true,
+      fileName: undefined,
+      fileType: undefined,
+      fileSize: undefined,
+      description: optStr(f.description, LIMITS.summary),
+    };
+  }
+
   const fileName = optStr(f.fileName, LIMITS.short) ?? decodeURIComponent(url.split("/").pop() ?? "");
-  const ext = fileName.includes(".") ? fileName.split(".").pop()!.toUpperCase().slice(0, 8) : undefined;
+  const ext = fileName.includes(".")
+    ? fileName.split(".").pop()!.toUpperCase().slice(0, 8)
+    : undefined;
   return {
     id: id(f.id),
     title: str(f.title, LIMITS.short) || fileName || "File praktikum",
     url,
+    isLink: false,
     fileName: fileName || undefined,
     fileType: optStr(f.fileType, 8)?.toUpperCase() ?? ext,
     fileSize: optStr(f.fileSize, 20),
@@ -173,9 +245,18 @@ export function parseCourseInput(raw: unknown): ParsedCourse {
       isPublished: c.isPublished !== false,
       learningObjectives: stringList(c.learningObjectives),
       softwareUsed: stringList(c.softwareUsed),
-      chapters: asArray(c.chapters).map(chapter).filter((x): x is Chapter => x !== null).slice(0, LIMITS.chapters),
-      practiceFiles: asArray(c.practiceFiles).map(practiceFile).filter((x): x is PracticeFile => x !== null).slice(0, LIMITS.files),
-      quizQuestions: asArray(c.quizQuestions).map(question).filter((x): x is QuizQuestion => x !== null).slice(0, LIMITS.questions),
+      chapters: asArray(c.chapters)
+        .map(chapter)
+        .filter((x): x is Chapter => x !== null)
+        .slice(0, LIMITS.chapters),
+      practiceFiles: asArray(c.practiceFiles)
+        .map(practiceFile)
+        .filter((x): x is PracticeFile => x !== null)
+        .slice(0, LIMITS.files),
+      quizQuestions: asArray(c.quizQuestions)
+        .map(question)
+        .filter((x): x is QuizQuestion => x !== null)
+        .slice(0, LIMITS.questions),
     },
   };
 }

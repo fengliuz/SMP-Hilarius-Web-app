@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: "Lab Informatika | SMP St. Hilarius Parittiga",
   description:
     "Portal informasi laboratorium dan platform pembelajaran mandiri Informatika SMP Santo Hilarius Parittiga.",
+  verification: {
+    google: "3QpJ6rngFZSIL_6R9fuxR1WCKKRK4z1FfGs1yLDYbVE",
+  },
 };
 
 export default function RootLayout({

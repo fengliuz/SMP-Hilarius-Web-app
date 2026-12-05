@@ -1,5 +1,5 @@
 /**
- * Tipe materi (course) — aman dipakai di server maupun browser.
+ * Tipe materi (course) â€” aman dipakai di server maupun browser.
  *
  * Filosofinya fleksibel: hanya `title` yang wajib. Bab, kuis, file praktikum,
  * tujuan belajar, dll. boleh kosong, dan tampilan siswa menyesuaikan.
@@ -24,6 +24,14 @@ export interface Chapter {
   durationMinutes?: number | null;
   /** Teks materi. Baris kosong = paragraf baru. */
   content: string;
+  /** Gambar ilustrasi untuk membantu membaca artikel materi. */
+  imageUrl?: string;
+  imageCaption?: string;
+  imageAlt?: string;
+  /** Slot embed / iframe interaktif yang langsung redirect ke tab baru saat diklik. */
+  embedUrl?: string;
+  embedTitle?: string;
+  embedCaption?: string;
   callout?: ChapterCallout | null;
   codeTitle?: string;
   codeLanguage?: string;
@@ -43,6 +51,7 @@ export interface PracticeFile {
   id: string;
   title: string;
   url: string;
+  isLink?: boolean;
   fileName?: string;
   fileType?: string;
   fileSize?: string;

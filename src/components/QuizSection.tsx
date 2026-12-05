@@ -114,7 +114,6 @@ export default function QuizSection({
 
               <div className="grid gap-2.5 sm:pl-10">
                 {item.options.map((optionText, optIndex) => {
-                {console.log(optionText)}
                   const isThisChosen = chosenIndex === optIndex;
                   const isThisCorrect = item.correctIndex === optIndex;
 

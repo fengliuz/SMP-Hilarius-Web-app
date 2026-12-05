@@ -14,6 +14,7 @@ import {
   ExternalLink,
   FileText,
   HelpCircle,
+  ImagePlus,
   Info,
   Layers,
   Link2,
@@ -46,6 +47,14 @@ interface DraftChapter {
   summary: string;
   durationMinutes: string;
   content: string;
+  showImage: boolean;
+  imageUrl: string;
+  imageCaption: string;
+  imageAlt: string;
+  showEmbed: boolean;
+  embedUrl: string;
+  embedTitle: string;
+  embedCaption: string;
   showCode: boolean;
   codeTitle: string;
   codeLanguage: string;
@@ -69,6 +78,7 @@ interface DraftFile {
   id: string;
   title: string;
   url: string;
+  isLink?: boolean;
   fileName: string;
   fileType: string;
   fileSize: string;
@@ -103,6 +113,14 @@ function emptyChapter(id = newId()): DraftChapter {
     summary: "",
     durationMinutes: "",
     content: "",
+    showImage: false,
+    imageUrl: "",
+    imageCaption: "",
+    imageAlt: "",
+    showEmbed: false,
+    embedUrl: "",
+    embedTitle: "",
+    embedCaption: "",
     showCode: false,
     codeTitle: "",
     codeLanguage: "",
@@ -155,6 +173,14 @@ function toDraft(course: Course | null): Draft {
       summary: ch.summary ?? "",
       durationMinutes: ch.durationMinutes ? String(ch.durationMinutes) : "",
       content: ch.content,
+      showImage: Boolean(ch.imageUrl),
+      imageUrl: ch.imageUrl ?? "",
+      imageCaption: ch.imageCaption ?? "",
+      imageAlt: ch.imageAlt ?? "",
+      showEmbed: Boolean(ch.embedUrl),
+      embedUrl: ch.embedUrl ?? "",
+      embedTitle: ch.embedTitle ?? "",
+      embedCaption: ch.embedCaption ?? "",
       showCode: Boolean(ch.codeSnippet),
       codeTitle: ch.codeTitle ?? "",
       codeLanguage: ch.codeLanguage ?? "",
@@ -169,6 +195,7 @@ function toDraft(course: Course | null): Draft {
       id: f.id,
       title: f.title,
       url: f.url,
+      isLink: f.isLink ?? /^https?:\/\//i.test(f.url),
       fileName: f.fileName ?? "",
       fileType: f.fileType ?? "",
       fileSize: f.fileSize ?? "",
@@ -195,6 +222,12 @@ function toPayload(d: Draft) {
       summary: ch.summary,
       durationMinutes: ch.durationMinutes,
       content: ch.content,
+      imageUrl: ch.showImage ? ch.imageUrl : "",
+      imageCaption: ch.showImage ? ch.imageCaption : "",
+      imageAlt: ch.showImage ? ch.imageAlt : "",
+      embedUrl: ch.showEmbed ? ch.embedUrl : "",
+      embedTitle: ch.showEmbed ? ch.embedTitle : "",
+      embedCaption: ch.showEmbed ? ch.embedCaption : "",
       codeSnippet: ch.showCode ? ch.codeSnippet : "",
       codeTitle: ch.codeTitle,
       codeLanguage: ch.codeLanguage,
@@ -380,6 +413,7 @@ export default function CourseEditor({ course }: { course: Course | null }) {
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadingChapterId, setUploadingChapterId] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
   const [isDeleting, startDeleting] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -404,7 +438,7 @@ export default function CourseEditor({ course }: { course: Course | null }) {
     requestAnimationFrame(() => document.getElementById(`bab-${ch.id}`)?.focus());
   };
   const removeChapter = (ch: DraftChapter, index: number) => {
-    const hasContent = ch.title || ch.content || ch.codeSnippet;
+    const hasContent = ch.title || ch.content || ch.codeSnippet || ch.imageUrl || ch.embedUrl;
     if (hasContent && !window.confirm(`Hapus ${ch.title ? `"${ch.title}"` : `Bab ${index + 1}`}?`)) return;
     setDraft((d) => ({ ...d, chapters: d.chapters.filter((c) => c.id !== ch.id) }));
   };
@@ -429,6 +463,36 @@ export default function CourseEditor({ course }: { course: Course | null }) {
     updateQuestion(q.id, { options, correctIndex });
   };
 
+  /* ---------- unggah gambar artikel bab ---------- */
+  const uploadChapterImage = async (chapterId: string, file: File | null) => {
+    if (!file) return;
+    setUploadingChapterId(chapterId);
+    setUploadError(null);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body });
+      const data = await res.json().catch(() => ({
+        error: res.status === 413 ? "file terlalu besar untuk server." : "server tidak merespons dengan benar.",
+      }));
+      if (!res.ok) {
+        setUploadError(`${file.name}: ${data.error ?? "gagal diunggah."}`);
+        return;
+      }
+      const cleanCaption = data.fileName?.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") ?? "";
+      updateChapter(chapterId, {
+        showImage: true,
+        imageUrl: data.url ?? "",
+        imageCaption: cleanCaption,
+        imageAlt: cleanCaption,
+      });
+    } catch {
+      setUploadError(`${file.name}: koneksi ke server terputus.`);
+    } finally {
+      setUploadingChapterId(null);
+    }
+  };
+
   /* ---------- unggah file ---------- */
   const uploadFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -451,6 +515,7 @@ export default function CourseEditor({ course }: { course: Course | null }) {
           id: newId(),
           title: data.fileName?.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") ?? file.name,
           url: data.url,
+          isLink: false,
           fileName: data.fileName ?? file.name,
           fileType: data.fileType ?? "",
           fileSize: data.fileSize ?? "",
@@ -462,7 +527,7 @@ export default function CourseEditor({ course }: { course: Course | null }) {
       }
     }
     setUploading(false);
-    if (errors.length) setUploadError(errors.join(" · "));
+    if (errors.length) setUploadError(errors.join(" Â· "));
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -471,7 +536,7 @@ export default function CourseEditor({ course }: { course: Course | null }) {
       ...d,
       practiceFiles: [
         ...d.practiceFiles,
-        { id: newId(), title: "", url: "", fileName: "", fileType: "", fileSize: "", description: "" },
+        { id: newId(), title: "", url: "", isLink: true, fileName: "", fileType: "", fileSize: "", description: "" },
       ],
     }));
 
@@ -479,7 +544,7 @@ export default function CourseEditor({ course }: { course: Course | null }) {
   const save = () => {
     if (isSaving) return;
     if (!draft.title.trim()) {
-      setStatus({ tone: "error", text: "Isi judul materi dulu — hanya itu yang wajib." });
+      setStatus({ tone: "error", text: "Isi judul materi dulu â€” hanya itu yang wajib." });
       document.getElementById("judul-materi")?.focus();
       return;
     }
@@ -514,7 +579,7 @@ export default function CourseEditor({ course }: { course: Course | null }) {
         setStatus({ tone: "error", text: result.error ?? "Materi gagal dihapus." });
         return;
       }
-      setSavedSnapshot(JSON.stringify(toPayload(draft))); // cegah peringatan "belum disimpan"
+      setSavedSnapshot(JSON.stringify(toPayload(draft)));
       router.push("/admin/materi");
     });
   };
@@ -535,7 +600,6 @@ export default function CourseEditor({ course }: { course: Course | null }) {
   useEffect(() => {
     if (!isDirty) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    // Tautan di dalam aplikasi tidak memicu beforeunload, jadi tanyakan manual.
     const onClick = (e: MouseEvent) => {
       const link = (e.target as Element | null)?.closest?.("a[href]");
       if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || e.defaultPrevented) return;
@@ -635,7 +699,7 @@ export default function CourseEditor({ course }: { course: Course | null }) {
               checked={draft.isPublished}
               onChange={(isPublished) => update({ isPublished })}
               label="Tampilkan untuk siswa"
-              hint={draft.isPublished ? "Muncul di katalog materi" : "Draf — hanya terlihat di admin"}
+              hint={draft.isPublished ? "Muncul di katalog materi" : "Draf â€” hanya terlihat di admin"}
             />
             <Toggle
               checked={draft.isPopular}
@@ -683,12 +747,10 @@ export default function CourseEditor({ course }: { course: Course | null }) {
       </Section>
 
       {/* ---------------- Bab ---------------- */}
-      <Section
-        icon={<Layers className="h-5 w-5" />}
+      <Section  icon={<Layers className="h-5 w-5" />}
         title="Isi Materi"
         count={draft.chapters.length}
-        description="Pecah materi menjadi beberapa bab, atau cukup satu bab saja."
-      >
+        description="Pecah materi menjadi beberapa bab, atau cukup satu bab saja.">
         <div className="space-y-4">
           {draft.chapters.map((ch, index) => {
             const isCollapsed = collapsed.has(ch.id);
@@ -752,6 +814,110 @@ export default function CourseEditor({ course }: { course: Course | null }) {
 
                     <div className="flex flex-wrap gap-2">
                       <OptionalPart
+                        open={ch.showImage}
+                        onToggle={(showImage) => updateChapter(ch.id, { showImage })}
+                        icon={<ImagePlus className="h-3.5 w-3.5" />}
+                        label="Gambar artikel"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className={smallBtnCls}>
+                            {uploadingChapterId === ch.id ? (
+                              <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="h-3.5 w-3.5" />
+                            )}
+                            <span>{uploadingChapterId === ch.id ? "Mengunggah gambar..." : "Unggah gambar"}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0] ?? null;
+                                void uploadChapterImage(ch.id, f);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          <span className="text-xs text-slate-500">atau tempel URL / path gambar di bawah</span>
+                        </div>
+                        <Field label="URL atau path gambar" hint="Contoh: /images/gedung-smp-st-hilarius.jpg atau https://...">
+                          <input
+                            value={ch.imageUrl}
+                            onChange={(e) => updateChapter(ch.id, { imageUrl: e.target.value })}
+                            placeholder="/berkas/... atau https://..."
+                            className={inputCls}
+                          />
+                        </Field>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <Field label="Keterangan gambar (caption)">
+                            <input
+                              value={ch.imageCaption}
+                              onChange={(e) => updateChapter(ch.id, { imageCaption: e.target.value })}
+                              placeholder="Contoh: Diagram topologi jaringan bintang"
+                              className={inputCls}
+                            />
+                          </Field>
+                          <Field label="Teks alternatif (alt)">
+                            <input
+                              value={ch.imageAlt}
+                              onChange={(e) => updateChapter(ch.id, { imageAlt: e.target.value })}
+                              placeholder="Deskripsi singkat isi gambar"
+                              className={inputCls}
+                            />
+                          </Field>
+                        </div>
+                        {ch.imageUrl.trim() && (
+                          <div className="overflow-hidden rounded-xl border border-[#EADFA8] bg-[#FFFDF7] p-2.5">
+                            <img
+                              src={ch.imageUrl.trim()}
+                              alt={ch.imageAlt || ch.imageCaption || "Pratinjau gambar artikel"}
+                              className="max-h-52 w-full rounded-lg object-contain bg-[#FCFBF0]"
+                            />
+                            {ch.imageCaption && (
+                              <p className="mt-1.5 text-center text-xs text-slate-600">{ch.imageCaption}</p>
+                            )}
+                          </div>
+                        )}
+                      </OptionalPart>
+
+                      <OptionalPart
+                        open={ch.showEmbed}
+                        onToggle={(showEmbed) => updateChapter(ch.id, { showEmbed })}
+                        icon={<ExternalLink className="h-3.5 w-3.5" />}
+                        label="Slot Iframe / Tautan Redirect"
+                      >
+                        <Field
+                          label="URL tujuan "
+                       
+                        >
+                          <input
+                            value={ch.embedUrl}
+                            onChange={(e) => updateChapter(ch.id, { embedUrl: e.target.value })}
+                            placeholder="test1feng"
+                            className={inputCls}
+                          />
+                        </Field>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <Field label="Judul kartu / iframe">
+                            <input
+                              value={ch.embedTitle}
+                              onChange={(e) => updateChapter(ch.id, { embedTitle: e.target.value })}
+                              placeholder="Contoh: Simulasi Gerbang Logika"
+                              className={inputCls}
+                            />
+                          </Field>
+                          <Field label="Keterangan singkat">
+                            <input
+                              value={ch.embedCaption}
+                              onChange={(e) => updateChapter(ch.id, { embedCaption: e.target.value })}
+                              placeholder="Klik bingkai atau tombol untuk membuka di tab baru"
+                              className={inputCls}
+                            />
+                          </Field>
+                        </div>
+                      </OptionalPart>
+
+                      <OptionalPart
                         open={ch.showCode}
                         onToggle={(showCode) => updateChapter(ch.id, { showCode })}
                         icon={<Code2 className="h-3.5 w-3.5" />}
@@ -805,264 +971,286 @@ export default function CourseEditor({ course }: { course: Course | null }) {
                             </button>
                           ))}
                         </div>
-                        <input value={ch.calloutTitle} onChange={(e) => updateChapter(ch.id, { calloutTitle: e.target.value })} placeholder="Judul catatan" className={inputCls} />
-                        <textarea value={ch.calloutContent} onChange={(e) => updateChapter(ch.id, { calloutContent: e.target.value })} rows={3} placeholder="Isi catatan" className={inputCls} />
+                        <input value={ch.calloutTitle} onChange={(e) => updateChapter(ch.id, { calloutTitle: e.target.value })} placeholder="Judul kotak (opsional)" className={inputCls} />
+                        <textarea value={ch.calloutContent} onChange={(e) => updateChapter(ch.id, { calloutContent: e.target.value })} rows={3} placeholder="Isi catatan atau tips..." className={inputCls} />
                       </OptionalPart>
                     </div>
                   </div>
                 )}
-              </article>
+                </article>
             );
           })}
 
-          <datalist id="bahasa-kode">
-            {["python", "javascript", "html", "css", "scratch", "teks"].map((l) => (
-              <option key={l} value={l} />
-            ))}
-          </datalist>
-
-          {draft.chapters.length === 0 && (
-            <p className="rounded-2xl border border-dashed border-[#EADFA8] p-5 text-center text-sm text-slate-500">
-              Belum ada bab. Materi tetap bisa disimpan, misalnya hanya berisi file praktikum.
-            </p>
-          )}
-
-          <button
-            type="button"
-            onClick={addChapter}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#1D4ED8]/40 py-3 text-sm font-extrabold text-[#1D4ED8] transition-colors hover:border-[#1D4ED8] hover:bg-[#1D4ED8]/5"
-          >
+          <button type="button" onClick={addChapter} className={`${smallBtnCls} py-2.5 px-4 text-sm`}>
             <Plus className="h-4 w-4" />
             Tambah bab
           </button>
         </div>
       </Section>
 
-      {/* ---------------- File praktikum ---------------- */}
+      {/* ---------------- File & Tautan Praktikum ---------------- */}
       <Section
-        icon={<FileText className="h-5 w-5" />}
-        title="File Praktikum"
+        icon={<ListChecks className="h-5 w-5" />}
+        title="File & Tautan Praktikum"
         count={draft.practiceFiles.length}
-        description="Opsional. Unggah file dari komputer atau tempel tautan."
+        description="Unggah lembar kerja/file latihan, atau tambahkan tautan referensi luar yang dibuka di tab baru."
       >
-        <div className="space-y-3">
-          {draft.practiceFiles.map((f, index) => (
-            <div key={f.id} className="rounded-2xl border border-[#EADFA8] bg-white/70 p-4">
-              <div className="flex items-start gap-3">
-                <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FEF9C3] text-[10px] font-extrabold text-amber-900 ring-1 ring-[#EAB308]/50">
-                  {f.fileType || <Link2 className="h-4 w-4" />}
-                </span>
-                <div className="min-w-0 flex-1 space-y-3">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <input value={f.title} onChange={(e) => updateFile(f.id, { title: e.target.value })} placeholder="Nama file untuk siswa" className={`${inputCls} font-semibold`} />
-                    {f.url.startsWith("/berkas/") ? (
-                      <p className="flex items-center gap-2 truncate rounded-xl bg-[#F7F3DF] px-3.5 py-2.5 text-xs text-slate-600">
-                        <CircleCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                        <span className="truncate">{f.fileName || "Terunggah"}{f.fileSize && ` · ${f.fileSize}`}</span>
-                      </p>
-                    ) : (
-                      <input
-                        value={f.url}
-                        onChange={(e) => updateFile(f.id, { url: e.target.value })}
-                        placeholder="https://... atau /files/nama.pdf"
-                        className={`${inputCls} font-mono text-xs`}
-                      />
-                    )}
-                  </div>
-                  <input value={f.description} onChange={(e) => updateFile(f.id, { description: e.target.value })} placeholder="Keterangan singkat (opsional)" className={inputCls} />
-                </div>
-                <div className="flex shrink-0 flex-col">
-                  <button type="button" onClick={() => update({ practiceFiles: move(draft.practiceFiles, index, -1) })} disabled={index === 0} className={iconBtnCls} aria-label="Pindah ke atas">
-                    <ArrowUp className="h-4 w-4" />
-                  </button>
-                  <button type="button" onClick={() => update({ practiceFiles: move(draft.practiceFiles, index, 1) })} disabled={index === draft.practiceFiles.length - 1} className={iconBtnCls} aria-label="Pindah ke bawah">
-                    <ArrowDown className="h-4 w-4" />
-                  </button>
-                  <button type="button" onClick={() => update({ practiceFiles: draft.practiceFiles.filter((x) => x.id !== f.id) })} className={dangerIconBtnCls} aria-label="Hapus file">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-
-          {uploadError && (
-            <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{uploadError}</p>
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            <input ref={fileInputRef} type="file" multiple className="hidden" onChange={(e) => uploadFiles(e.target.files)} />
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="btn-3d-yellow inline-flex items-center gap-2 rounded-xl bg-[#FACC15] px-4 py-2.5 text-sm font-extrabold text-[#1E293B] hover:bg-[#EAB308] disabled:opacity-60"
+              onClick={() => fileInputRef.current?.click()}
+              className={smallBtnCls}
             >
-              {uploading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              {uploading ? "Mengunggah..." : "Unggah file"}
+              {uploading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+              <span>{uploading ? "Mengunggah..." : "Unggah file"}</span>
             </button>
-            <button type="button" onClick={addLinkFile} className="inline-flex items-center gap-2 rounded-xl border border-[#EADFA8] bg-[#FFFDF7] px-4 py-2.5 text-sm font-bold text-[#1E293B] hover:border-[#1D4ED8] hover:text-[#1D4ED8]">
-              <Link2 className="h-4 w-4" />
-              Tambah tautan
+            <button type="button" onClick={addLinkFile} className={smallBtnCls}>
+              <Link2 className="h-3.5 w-3.5 text-[#1D4ED8]" />
+              <span>Tambah tautan</span>
             </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => void uploadFiles(e.target.files)}
+            />
           </div>
+
+          {uploadError && (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700">
+              {uploadError}
+            </p>
+          )}
+
+          {draft.practiceFiles.length > 0 && (
+            <div className="space-y-3">
+              {draft.practiceFiles.map((file, idx) => {
+                const isLinkItem = Boolean(file.isLink || /^https?:\/\//i.test(file.url));
+                return (
+                  <div key={file.id} className="rounded-2xl border border-[#EADFA8] bg-white/70 p-4">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1D4ED8]">
+                        {isLinkItem ? (
+                          <Link2 className="h-3.5 w-3.5" />
+                        ) : (
+                          <FileText className="h-3.5 w-3.5" />
+                        )}
+                        <span>{isLinkItem ? `Tautan ${idx + 1}` : `File ${idx + 1}`}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((d) => ({
+                            ...d,
+                            practiceFiles: d.practiceFiles.filter((item) => item.id !== file.id),
+                          }))
+                        }
+                        className={dangerIconBtnCls}
+                        aria-label={`Hapus item ${idx + 1}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field label="Judul">
+                        <input
+                          value={file.title}
+                          onChange={(e) => updateFile(file.id, { title: e.target.value })}
+                          placeholder={isLinkItem ? "Contoh: Referensi Dokumentasi" : "Nama file praktikum"}
+                          className={inputCls}
+                        />
+                      </Field>
+                      <Field label="URL / Path">
+                        <input
+                          value={file.url}
+                          onChange={(e) => {
+                            const nextUrl = e.target.value;
+                            updateFile(file.id, {
+                              url: nextUrl,
+                              isLink: /^https?:\/\//i.test(nextUrl) ? true : file.isLink,
+                            });
+                          }}
+                          placeholder="https://... atau /berkas/..."
+                          className={inputCls}
+                        />
+                      </Field>
+                    </div>
+                    <Field label="Keterangan singkat" className="mt-3">
+                      <input
+                        value={file.description}
+                        onChange={(e) => updateFile(file.id, { description: e.target.value })}
+                        placeholder="Catatan penggunaan file atau tautan ini..."
+                        className={inputCls}
+                      />
+                    </Field>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </Section>
 
-      {/* ---------------- Kuis ---------------- */}
+      {/* ---------------- Kuis Latihan ---------------- */}
       <Section
         icon={<HelpCircle className="h-5 w-5" />}
         title="Kuis Latihan"
         count={draft.quizQuestions.length}
-        description="Opsional. Tanpa soal, bagian kuis tidak ditampilkan untuk siswa."
+        description="Soal pilihan ganda interaktif dengan pembahasan instan di akhir materi."
       >
         <div className="space-y-4">
-          {draft.quizQuestions.map((q, index) => (
-            <article key={q.id} className="rounded-2xl border border-[#EADFA8] bg-white/70 p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="rounded-md bg-[#FACC15] px-2 py-0.5 text-[11px] font-extrabold text-[#1E293B]">Soal {index + 1}</span>
-                <span className="flex-1" />
-                <button type="button" onClick={() => update({ quizQuestions: move(draft.quizQuestions, index, -1) })} disabled={index === 0} className={iconBtnCls} aria-label="Pindah ke atas">
-                  <ArrowUp className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={() => update({ quizQuestions: move(draft.quizQuestions, index, 1) })} disabled={index === draft.quizQuestions.length - 1} className={iconBtnCls} aria-label="Pindah ke bawah">
-                  <ArrowDown className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={() => update({ quizQuestions: draft.quizQuestions.filter((x) => x.id !== q.id) })} className={dangerIconBtnCls} aria-label={`Hapus soal ${index + 1}`}>
+          {draft.quizQuestions.map((q, qIdx) => (
+            <div key={q.id} className="rounded-2xl border border-[#EADFA8] bg-white/70 p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="rounded-md bg-[#1D4ED8] px-2.5 py-0.5 text-xs font-extrabold text-white">
+                  Soal {qIdx + 1}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((d) => ({
+                      ...d,
+                      quizQuestions: d.quizQuestions.filter((item) => item.id !== q.id),
+                    }))
+                  }
+                  className={dangerIconBtnCls}
+                  aria-label={`Hapus soal ${qIdx + 1}`}
+                >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-
-              <textarea
-                id={`soal-${q.id}`}
-                value={q.question}
-                onChange={(e) => updateQuestion(q.id, { question: e.target.value })}
-                rows={2}
-                placeholder="Tulis pertanyaan..."
-                className={`${inputCls} font-semibold`}
-              />
-
-              <fieldset className="mt-3 space-y-2">
-                <legend className="mb-1.5 text-xs font-extrabold text-[#1E293B]">
-                  Pilihan jawaban <span className="font-semibold text-slate-500">— klik bulatan untuk menandai jawaban benar</span>
-                </legend>
-                {q.options.map((opt, optIndex) => {
-                  const isCorrect = q.correctIndex === optIndex;
-                  return (
-                    <div key={optIndex} className="flex items-center gap-2">
-                      <label className="cursor-pointer" title="Tandai sebagai jawaban benar">
-                        <input
-                          type="radio"
-                          name={`benar-${q.id}`}
-                          checked={isCorrect}
-                          onChange={() => updateQuestion(q.id, { correctIndex: optIndex })}
-                          aria-label={`Jawaban benar: pilihan ${OPTION_LETTERS[optIndex]}`}
-                          className="sr-only"
-                        />
-                        <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-extrabold transition-colors ${
-                            isCorrect ? "bg-emerald-500 text-white" : "bg-[#F7F3DF] text-slate-600 ring-1 ring-[#EADFA8] hover:ring-emerald-400"
-                          }`}
-                        >
-                          {isCorrect ? <CircleCheck className="h-4 w-4" /> : OPTION_LETTERS[optIndex]}
-                        </span>
-                      </label>
-                      <input
-                        value={opt}
-                        onChange={(e) =>
-                          updateQuestion(q.id, { options: q.options.map((o, i) => (i === optIndex ? e.target.value : o)) })
-                        }
-                        placeholder={`Pilihan ${OPTION_LETTERS[optIndex]}`}
-                        className={`${inputCls} ${isCorrect ? "border-emerald-300 bg-emerald-50/60" : ""}`}
-                      />
+              <Field label="Pertanyaan">
+                <textarea
+                  id={`soal-${q.id}`}
+                  value={q.question}
+                  onChange={(e) => updateQuestion(q.id, { question: e.target.value })}
+                  rows={2}
+                  placeholder="Tuliskan pertanyaan kuis..."
+                  className={inputCls}
+                />
+              </Field>
+              <div className="mt-3 space-y-2">
+                <span className="block text-xs font-extrabold text-[#1E293B]">Pilihan jawaban (pilih kunci jawaban)</span>
+                {q.options.map((opt, optIdx) => (
+                  <div key={optIdx} className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name={`correct-${q.id}`}
+                      checked={q.correctIndex === optIdx}
+                      onChange={() => updateQuestion(q.id, { correctIndex: optIdx })}
+                      aria-label={`Jadikan opsi ${OPTION_LETTERS[optIdx] ?? optIdx + 1} kunci jawaban`}
+                      className="h-4 w-4 accent-[#1D4ED8]"
+                    />
+                    <span className="w-5 text-xs font-extrabold text-slate-600">
+                      {OPTION_LETTERS[optIdx] ?? optIdx + 1}.
+                    </span>
+                    <input
+                      value={opt}
+                      onChange={(e) => {
+                        const nextOptions = [...q.options];
+                        nextOptions[optIdx] = e.target.value;
+                        updateQuestion(q.id, { options: nextOptions });
+                      }}
+                      placeholder={`Opsi ${OPTION_LETTERS[optIdx] ?? optIdx + 1}`}
+                      className={inputCls}
+                    />
+                    {q.options.length > MIN_QUIZ_OPTIONS && (
                       <button
                         type="button"
-                        onClick={() => removeOption(q, optIndex)}
-                        disabled={q.options.length <= MIN_QUIZ_OPTIONS}
-                        className={iconBtnCls}
-                        aria-label={`Hapus pilihan ${OPTION_LETTERS[optIndex]}`}
+                        onClick={() => removeOption(q, optIdx)}
+                        className={dangerIconBtnCls}
+                        aria-label="Hapus opsi"
                       >
                         <X className="h-4 w-4" />
                       </button>
-                    </div>
-                  );
-                })}
-              </fieldset>
-              {q.options.length < MAX_QUIZ_OPTIONS && (
-                <button type="button" onClick={() => updateQuestion(q.id, { options: [...q.options, ""] })} className={`${smallBtnCls} mt-2 ml-10`}>
-                  <Plus className="h-3.5 w-3.5" />
-                  Tambah pilihan
-                </button>
-              )}
-
-              <input
-                value={q.explanation}
-                onChange={(e) => updateQuestion(q.id, { explanation: e.target.value })}
-                placeholder="Pembahasan setelah menjawab (opsional)"
-                className={`${inputCls} mt-3`}
-              />
-            </article>
+                    )}
+                  </div>
+                ))}
+                {q.options.length < MAX_QUIZ_OPTIONS && (
+                  <button
+                    type="button"
+                    onClick={() => updateQuestion(q.id, { options: [...q.options, ""] })}
+                    className={`${smallBtnCls} mt-1`}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Tambah opsi
+                  </button>
+                )}
+              </div>
+              <Field label="Pembahasan (opsional)" className="mt-3">
+                <textarea
+                  value={q.explanation}
+                  onChange={(e) => updateQuestion(q.id, { explanation: e.target.value })}
+                  rows={2}
+                  placeholder="Penjelasan mengapa jawaban tersebut tepat..."
+                  className={inputCls}
+                />
+              </Field>
+            </div>
           ))}
-
-          <button
-            type="button"
-            onClick={addQuestion}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#EAB308]/60 py-3 text-sm font-extrabold text-amber-800 transition-colors hover:border-[#EAB308] hover:bg-[#FACC15]/10"
-          >
-            <ListChecks className="h-4 w-4" />
-            {draft.quizQuestions.length === 0 ? "Buat kuis (opsional)" : "Tambah soal"}
+          <button type="button" onClick={addQuestion} className={`${smallBtnCls} py-2.5 px-4 text-sm`}>
+            <Plus className="h-4 w-4" />
+            Tambah soal
           </button>
         </div>
       </Section>
 
-      {courseId !== null && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={remove}
-            disabled={isDeleting}
-            className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-bold text-red-700 hover:border-red-400 hover:bg-red-100 disabled:opacity-60"
-          >
-            {isDeleting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-            Hapus materi ini
-          </button>
-        </div>
-      )}
-
-      {/* ---------------- Bilah simpan ---------------- */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#EAB308] bg-[#FFFDF7]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-          <p aria-live="polite" className="min-w-0 flex-1 text-sm font-semibold">
-            {status && !isDirty ? (
-              <span className={status.tone === "ok" ? "text-emerald-700" : "text-red-700"}>{status.text}</span>
-            ) : status?.tone === "error" ? (
-              <span className="text-red-700">{status.text}</span>
+      {/* ---------------- Bilah simpan bawah ---------------- */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#EADFA8] bg-[#FFFDF7]/95 px-4 py-3 backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            {status ? (
+              <p
+                className={`flex items-center gap-1.5 text-xs font-bold sm:text-sm ${
+                  status.tone === "ok" ? "text-emerald-700" : "text-red-700"
+                }`}
+              >
+                <CircleCheck className="h-4 w-4 shrink-0" />
+                <span>{status.text}</span>
+              </p>
             ) : isDirty ? (
-              <span className="text-amber-800">Ada perubahan yang belum disimpan.</span>
+              <p className="text-xs font-semibold text-amber-800">
+                Ada perubahan belum disimpan Â· Tekan Ctrl+S untuk menyimpan
+              </p>
             ) : (
-              <span className="text-slate-500">{courseId === null ? "Materi baru" : "Semua perubahan tersimpan."}</span>
+              <p className="text-xs text-slate-500">Semua perubahan tersimpan</p>
             )}
-          </p>
-          {publishedSlug && courseId !== null && (
-            <Link
-              href={`/materi/${publishedSlug}`}
-              target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#EADFA8] bg-[#F7F3DF] px-4 py-2.5 text-sm font-bold text-[#1E293B] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+          </div>
+          <div className="flex items-center gap-2">
+            {publishedSlug && (
+              <Link
+                href={`/materi/${publishedSlug}`}
+                target="_blank"
+                className={smallBtnCls}
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Lihat materi</span>
+              </Link>
+            )}
+            {courseId !== null && (
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={remove}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 sm:text-sm"
+              >
+                {isDeleting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                <span>Hapus</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={save}
+              className="btn-3d-blue inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] disabled:opacity-50 sm:text-sm"
             >
-              <ExternalLink className="h-4 w-4" />
-              Lihat
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={save}
-            disabled={isSaving || uploading}
-            title="Simpan (Ctrl+S)"
-            className="btn-3d-blue inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-[#1E40AF] disabled:opacity-60"
-          >
-            {isSaving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 text-[#FACC15]" />}
-            {isSaving ? "Menyimpan..." : "Simpan"}
-          </button>
+              {isSaving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 text-[#FACC15]" />}
+              <span>{isSaving ? "Menyimpan..." : "Simpan Materi"}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

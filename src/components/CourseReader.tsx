@@ -10,11 +10,14 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  ExternalLink,
   FileText,
+  Globe,
   HelpCircle,
   Info,
   Laptop,
   Lightbulb,
+  Link2,
   PartyPopper,
   Target,
 } from "lucide-react";
@@ -27,6 +30,7 @@ import {
   type ChapterCallout,
   type Course,
 } from "@/data/courseTypes";
+import Image from "next/image";
 
 interface CourseReaderProps {
   course: Course;
@@ -52,6 +56,31 @@ function getCalloutConfig(type: ChapterCallout["type"]) {
         icon: Info,
         iconColor: "text-[#1D4ED8]",
       };
+  }
+}
+
+function getHostDisplay(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, "");
+  } catch {
+    return url;
+  }
+}
+
+/** Jika URL berasal dari /embed/<id> YouTube, arahkan redirect tab baru ke halaman watch agar tidak error embed saat dibuka langsung. */
+function resolveRedirectUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+    if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      const embedMatch = parsed.pathname.match(/^\/embed\/([a-zA-Z0-9_-]+)/);
+      if (embedMatch?.[1]) {
+        return `https://www.youtube.com/watch?v=${embedMatch[1]}`;
+      }
+    }
+    return parsed.toString();
+  } catch {
+    return rawUrl;
   }
 }
 
@@ -93,6 +122,12 @@ export default function CourseReader({ course }: CourseReaderProps) {
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
+
+  const linkCount = course.practiceFiles.filter((f) => f.isLink || /^https?:\/\//i.test(f.url)).length;
+  const downloadCount = course.practiceFiles.length - linkCount;
+  const activeEmbedRedirectUrl = activeChapter?.embedUrl
+    ? resolveRedirectUrl(activeChapter.embedUrl)
+    : "";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
@@ -141,7 +176,7 @@ export default function CourseReader({ course }: CourseReaderProps) {
                 <div className="mb-5 space-y-1.5">
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F7F3DF] ring-1 ring-[#EADFA8]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#FACC15] transition-all duration-300"
+                      className="h-full rounded-full bg-linear-to-r from-[#1D4ED8] to-[#FACC15] transition-all duration-300"
                       style={{ width: `${progressPercent}%` }}
                     />
                   </div>
@@ -193,7 +228,7 @@ export default function CourseReader({ course }: CourseReaderProps) {
                                 </>
                               ) : null}
                               {isRead && (
-                                <span className="ml-1 font-bold text-emerald-700">· Sudah dibaca</span>
+                                <span className="ml-1 font-bold text-emerald-700">Â· Sudah dibaca</span>
                               )}
                             </p>
                           )}
@@ -208,18 +243,42 @@ export default function CourseReader({ course }: CourseReaderProps) {
             {hasFiles && (
               <div className="rounded-2xl border border-[#EADFA8] bg-[#FFFDF7] p-5 shadow-xs">
                 <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#1E293B]">
-                  <FileText className="h-4 w-4 text-[#1D4ED8]" />
-                  <span>Berkas Praktikum</span>
+                  {downloadCount === 0 ? (
+                    <Link2 className="h-4 w-4 text-[#1D4ED8]" />
+                  ) : (
+                    <FileText className="h-4 w-4 text-[#1D4ED8]" />
+                  )}
+                  <span>
+                    {downloadCount === 0
+                      ? "Tautan Referensi"
+                      : linkCount === 0
+                        ? "Berkas Praktikum"
+                        : "Berkas & Tautan"}
+                  </span>
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  {course.practiceFiles.length} file siap diunduh untuk dikerjakan di aplikasi lab.
+                  {downloadCount > 0 && linkCount > 0
+                    ? `${downloadCount} file dan ${linkCount} tautan pendukung siap digunakan.`
+                    : downloadCount === 0
+                      ? `${linkCount} tautan referensi siap dibuka di tab baru.`
+                      : `${downloadCount} file siap diunduh untuk dikerjakan di aplikasi lab.`}
                 </p>
                 <a
                   href="#file-praktikum"
                   className="btn-3d-yellow mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-4 py-2.5 text-xs font-extrabold text-[#1E293B] hover:bg-[#EAB308] sm:text-sm"
                 >
-                  <Download className="h-4 w-4 text-[#1D4ED8]" />
-                  <span>Lihat File Praktikum</span>
+                  {downloadCount === 0 ? (
+                    <ExternalLink className="h-4 w-4 text-[#1D4ED8]" />
+                  ) : (
+                    <Download className="h-4 w-4 text-[#1D4ED8]" />
+                  )}
+                  <span>
+                    {downloadCount === 0
+                      ? "Lihat Tautan Referensi"
+                      : linkCount === 0
+                        ? "Lihat File Praktikum"
+                        : "Lihat Berkas & Tautan"}
+                  </span>
                 </a>
               </div>
             )}
@@ -229,7 +288,7 @@ export default function CourseReader({ course }: CourseReaderProps) {
         {/* KOLOM KANAN: Header + Isi Bab + File + Kuis */}
         <div className={`space-y-8 ${hasChapters ? "lg:col-span-8" : "mx-auto w-full max-w-4xl"}`}>
           <header className="overflow-hidden rounded-2xl border border-[#EADFA8] bg-[#FFFDF7] shadow-[0_12px_30px_-14px_rgba(29,78,216,0.16)]">
-            <div className="h-2 w-full bg-gradient-to-r from-[#1D4ED8] via-[#1D4ED8] to-[#FACC15]" />
+            <div className="h-2 w-full bg-linear-to-r from-[#1D4ED8] via-[#1D4ED8] to-[#FACC15]" />
             <div className="p-5 sm:p-7">
               <div className="mb-3 flex flex-wrap items-center gap-2.5">
                 <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${getGradeBadgeStyle(course.grade)}`}>
@@ -319,7 +378,7 @@ export default function CourseReader({ course }: CourseReaderProps) {
                 <div>
                   <span className="inline-block rounded-full bg-[#FEF9C3] px-3 py-1 text-xs font-extrabold text-[#1E293B] ring-1 ring-[#EAB308]">
                     Bab {activeChapterIndex + 1} dari {totalChapters}
-                    {activeChapter.durationMinutes ? ` · ${activeChapter.durationMinutes} menit` : ""}
+                    {activeChapter.durationMinutes ? ` Â· ${activeChapter.durationMinutes} menit` : ""}
                   </span>
                   <h2 className="mt-2.5 text-xl font-extrabold text-[#1E293B] sm:text-2xl">
                     {activeChapter.title || `Bab ${activeChapterIndex + 1}`}
@@ -343,6 +402,27 @@ export default function CourseReader({ course }: CourseReaderProps) {
                 </button>
               </div>
 
+              {/* Gambar Ilustrasi Artikel */}
+              {activeChapter.imageUrl && (
+                <figure className="mt-6 overflow-hidden rounded-2xl border border-[#EADFA8] bg-[#FCFBF0] shadow-xs">
+                  <div className="flex items-center justify-center bg-[#F7F3DF]/60 p-2 sm:p-3">
+                  {/* eslint-disable-next-line */}
+                    <img
+                      width={100}
+                      height={100}
+                      src={activeChapter.imageUrl}
+                      alt={activeChapter.imageAlt || activeChapter.imageCaption || activeChapter.title || "Ilustrasi materi"}
+                      className="max-h-[420px] w-full rounded-xl object-contain"
+                    />
+                  </div>
+                  {activeChapter.imageCaption && (
+                    <figcaption className="border-t border-[#EADFA8] bg-[#FFFDF7] px-4 py-2.5 text-center text-xs font-medium text-slate-600">
+                      {activeChapter.imageCaption}
+                    </figcaption>
+                  )}
+                </figure>
+              )}
+
               {paragraphs.length > 0 && (
                 <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#1E293B] sm:text-base sm:leading-7">
                   {paragraphs.map((paragraph, idx) => (
@@ -351,6 +431,60 @@ export default function CourseReader({ course }: CourseReaderProps) {
                     </p>
                   ))}
                 </div>
+              )}
+
+              {/* Slot Iframe / Kartu Pratinjau Link Redirect ke Tab Baru (1x klik langsung buka tab baru) */}
+              {activeChapter.embedUrl && (
+                <a
+                  href={activeEmbedRedirectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Buka ${activeChapter.embedTitle || "tautan interaktif"} di tab baru`}
+                  className="group mt-6 block overflow-hidden rounded-2xl border border-[#EADFA8] bg-[#FCFBF0] shadow-[0_10px_24px_-14px_rgba(29,78,216,0.2)] transition-all hover:border-[#1D4ED8]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EADFA8] bg-linear-to-r from-[#1D4ED8] to-[#1E40AF] px-4 py-2.5 text-white">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FACC15] text-[#1E293B]">
+                        <Globe className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-extrabold sm:text-sm">
+                          {activeChapter.embedTitle || "Pratinjau Tautan Interaktif"}
+                        </p>
+                        <p className="truncate text-[11px] text-blue-100">
+                          {getHostDisplay(activeEmbedRedirectUrl)}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FACC15] px-3 py-1.5 text-xs font-extrabold text-[#1E293B] transition-colors group-hover:bg-[#EAB308]">
+                      <span>Buka di Tab Baru</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+
+                  <div className="relative aspect-video w-full overflow-hidden bg-white">
+                    <iframe
+                      src={activeChapter.embedUrl}
+                      title={activeChapter.embedTitle || "Pratinjau tautan materi"}
+                      loading="lazy"
+                      tabIndex={-1}
+                      sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                      className="pointer-events-none h-full w-full border-0"
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-slate-950/65 via-slate-950/20 to-transparent p-3.5">
+                      <span className="inline-flex items-center gap-2 rounded-full bg-[#1D4ED8] px-4 py-1.5 text-xs font-extrabold text-white shadow-lg ring-2 ring-[#FACC15]">
+                        <ExternalLink className="h-3.5 w-3.5 text-[#FACC15]" />
+                        <span>Klik bingkai untuk membuka di tab baru</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {activeChapter.embedCaption && (
+                    <p className="border-t border-[#EADFA8] bg-[#FFFDF7] px-4 py-2.5 text-xs font-medium text-slate-600">
+                      {activeChapter.embedCaption}
+                    </p>
+                  )}
+                </a>
               )}
 
               {activeChapter.codeSnippet && (
@@ -432,54 +566,105 @@ export default function CourseReader({ course }: CourseReaderProps) {
             </article>
           )}
 
-          {/* Daftar File Praktikum */}
+          {/* Daftar File & Tautan Praktikum */}
           {hasFiles && (
             <section
               id="file-praktikum"
               className="scroll-mt-24 rounded-2xl border border-[#EADFA8] bg-[#FFFDF7] p-5 shadow-xs sm:p-6"
             >
               <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1E293B]">
-                <FileText className="h-5 w-5 text-[#1D4ED8]" />
-                <span>File Praktikum Pendukung</span>
+                {downloadCount === 0 ? (
+                  <Link2 className="h-5 w-5 text-[#1D4ED8]" />
+                ) : (
+                  <FileText className="h-5 w-5 text-[#1D4ED8]" />
+                )}
+                <span>
+                  {downloadCount === 0
+                    ? "Tautan Referensi Pendukung"
+                    : linkCount === 0
+                      ? "File Praktikum Pendukung"
+                      : "File & Tautan Pendukung"}
+                </span>
               </h2>
               <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-                Simpan file praktikum ini ke folder kelasmu di PC lab sebelum mulai mencoba latihan.
+                {downloadCount === 0
+                  ? "Klik tautan di bawah untuk membuka sumber belajar di tab baru."
+                  : "Unduh file praktikum atau buka tautan referensi pendukung untuk memulai latihan."}
               </p>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {course.practiceFiles.map((file) => (
-                  <div
-                    key={file.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#EADFA8] bg-[#FCFBF0] p-3.5"
-                  >
-                    <div className="min-w-0">
-                      {(file.fileType || file.fileSize) && (
-                        <div className="flex items-center gap-2">
-                          {file.fileType && (
-                            <span className="rounded-md bg-[#FEF9C3] px-2 py-0.5 text-[10px] font-extrabold text-[#1E293B] ring-1 ring-[#EAB308]/60">
-                              {file.fileType}
+                {course.practiceFiles.map((file) => {
+                  const isLinkItem = Boolean(file.isLink || /^https?:\/\//i.test(file.url));
+                  if (isLinkItem) {
+                    return (
+                      <a
+                        key={file.id}
+                        href={file.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex items-center justify-between gap-3 rounded-xl border border-[#EADFA8] bg-[#FCFBF0] p-3.5 transition-colors hover:border-[#1D4ED8] hover:bg-[#FFFDF7]"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8] ring-1 ring-[#1D4ED8]/25">
+                              <Link2 className="h-3 w-3" />
+                              <span>TAUTAN</span>
                             </span>
-                          )}
-                          {file.fileSize && (
-                            <span className="text-[11px] font-semibold text-slate-500">{file.fileSize}</span>
+                            <span className="truncate text-[11px] font-semibold text-slate-500">
+                              {getHostDisplay(file.url)}
+                            </span>
+                          </div>
+                          <p className="mt-1 truncate text-xs font-extrabold text-[#1E293B] group-hover:text-[#1D4ED8]">
+                            {file.title}
+                          </p>
+                          {file.description && (
+                            <p className="mt-0.5 text-[11px] text-slate-600">{file.description}</p>
                           )}
                         </div>
-                      )}
-                      <p className="mt-1 truncate text-xs font-extrabold text-[#1E293B]">{file.title}</p>
-                      {file.description && (
-                        <p className="mt-0.5 text-[11px] text-slate-600">{file.description}</p>
-                      )}
-                    </div>
-                    <a
-                      href={file.url}
-                      download={file.fileName ?? true}
-                      aria-label={`Unduh ${file.fileName ?? file.title}`}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#EADFA8] bg-[#FFFDF7] text-[#1D4ED8] transition-colors hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-white"
+                        <span
+                          aria-hidden
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#EADFA8] bg-[#FFFDF7] text-[#1D4ED8] transition-colors group-hover:border-[#1D4ED8] group-hover:bg-[#1D4ED8] group-hover:text-white"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </span>
+                      </a>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={file.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#EADFA8] bg-[#FCFBF0] p-3.5"
                     >
-                      <Download className="h-4 w-4" />
-                    </a>
-                  </div>
-                ))}
+                      <div className="min-w-0">
+                        {(file.fileType || file.fileSize) && (
+                          <div className="flex items-center gap-2">
+                            {file.fileType && (
+                              <span className="rounded-md bg-[#FEF9C3] px-2 py-0.5 text-[10px] font-extrabold text-[#1E293B] ring-1 ring-[#EAB308]/60">
+                                {file.fileType}
+                              </span>
+                            )}
+                            {file.fileSize && (
+                              <span className="text-[11px] font-semibold text-slate-500">{file.fileSize}</span>
+                            )}
+                          </div>
+                        )}
+                        <p className="mt-1 truncate text-xs font-extrabold text-[#1E293B]">{file.title}</p>
+                        {file.description && (
+                          <p className="mt-0.5 text-[11px] text-slate-600">{file.description}</p>
+                        )}
+                      </div>
+                      <a
+                        href={file.url}
+                        download={file.fileName ?? true}
+                        aria-label={`Unduh ${file.fileName ?? file.title}`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#EADFA8] bg-[#FFFDF7] text-[#1D4ED8] transition-colors hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-white"
+                      >
+                        <Download className="h-4 w-4" />
+                      </a>
+                    </div>
+                  );
+                })}
               </div>
             </section>
           )}
