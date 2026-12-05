@@ -1,5 +1,5 @@
 # Panduan Pemasangan di Server Lab (Debian + nginx + SQLite)
-
+## ALAMAT DEBIAN SERVER 10.10.10.11
 Panduan ini untuk memasang portal di satu server Debian di jaringan lokal sekolah.
 Susunannya:
 
@@ -11,7 +11,7 @@ PC siswa ──https──▶ nginx :443 (sertifikat self-signed)
 ```
 
 Contoh di bawah memakai folder `/srv/lab-informatika`, user sistem `labweb`,
-nama host `lab.hilarius.lan`, dan IP server `192.168.1.10`. Sesuaikan dengan kondisi lab.
+nama host `hilarius.com`, dan IP server `10.10.10.11`. Sesuaikan dengan kondisi lab.
 
 > **Yang perlu dibackup hanya folder `data/` dan file `.env.local`.** Semua yang lain bisa
 > dibuat ulang dari kode sumber.
@@ -22,7 +22,7 @@ nama host `lab.hilarius.lan`, dan IP server `192.168.1.10`. Sesuaikan dengan kon
 
 ```bash
 sudo apt update
-sudo apt install -y git curl unzip nginx sqlite3 openssl rsync
+sudo apt install -y git curl unzip nginx sqlite3 openssl rsync bind9-dnsutils  ##bind9 saya tambah sendiri
 sudo timedatectl set-timezone Asia/Jakarta
 ```
 
@@ -67,7 +67,7 @@ Tidak pakai git? Salin dari PC pengembang, tanpa folder hasil build dan data:
 
 ```bash
 rsync -av --exclude node_modules --exclude .next --exclude data --exclude .env.local \
-  ./ user@192.168.1.10:/srv/lab-informatika/
+  ./ user@10.10.10.11:/srv/lab-informatika/
 ```
 
 Lalu buat `.env.local`:
@@ -148,47 +148,75 @@ curl -I http://127.0.0.1:3000      # harus HTTP/1.1 200
 `.env.local` dibaca otomatis dari `WorkingDirectory`.
 
 ## 5. Sertifikat self-signed
-
-Sertifikat modern **wajib punya SAN** (bukan hanya CN), kalau tidak browser tetap menolak
+<!-- Sertifikat modern **wajib punya SAN** (bukan hanya CN), kalau tidak browser tetap menolak
 walaupun sudah dipercaya. Masukkan nama host *dan* IP yang dipakai siswa:
 
 ```bash
 sudo openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes \
   -keyout /etc/ssl/private/lab-informatika.key \
   -out /etc/ssl/certs/lab-informatika.crt \
-  -subj "/CN=lab.hilarius.lan" \
-  -addext "subjectAltName=DNS:lab.hilarius.lan,IP:192.168.1.10"
+  -subj "/CN=hilarius.com" \
+  -addext "subjectAltName=DNS:hilarius.com,IP:10.10.10.11"
 sudo chmod 600 /etc/ssl/private/lab-informatika.key
-```
 
 Agar PC lab tidak menampilkan peringatan, pasang `lab-informatika.crt` (bukan `.key`!)
 sebagai *Trusted Root* di tiap PC Windows (Command Prompt sebagai Administrator):
 
+Chrome/Edge langsung memakai penyimpanan sertifikat Windows. Nama `hilarius.com` perlu
+didaftarkan di DNS router, atau cukup akses lewat `https://10.10.10.11`.
 ```bat
 certutil -addstore -f Root lab-informatika.crt
 ```
+``` -->
 
-Chrome/Edge langsung memakai penyimpanan sertifikat Windows. Nama `lab.hilarius.lan` perlu
-didaftarkan di DNS router, atau cukup akses lewat `https://192.168.1.10`.
+## langkah ini saya matikan karena saya coba sendiri menggunakan selfsigned yang saya pelajari di sekolah tolong perhatikan apakah langkah saya keliru dengan workflow nya atau tidak
+mkdir /CAroot
+cd /CAroot
+openssl genrsa -aes256 -out ca.key 2048
+openssl req -new -key ca.key -sha256 -out ca.csr
+nano ca.txt
+  basicConstraints = critical,CA:TRUE
+  keyUsage = critical,cRLSign,keyCertSign
+openssl x509 -req -in ca.csr -key ca.key -extfile ca.txt -sha256 -days 7200 -out cacert.pem
 
-## 6. nginx
+openssl genrsa -out lab-informatika.key 2048
+openssl req -new -key lab-informatika.key -out lab-informatika.csr
+nano lab-informatika.txt
+  authorityKeyIdentifier = keyid,issuer
+  basicConstraints = CA:FALSE
+  keyUsage = digitalSignature,nonRepudiation,dataEncipherment,keyEncipherment
+  subjectAltname = @alt_names
+
+  [alt_names]
+  DNS.1 = hilarius.com
+
+openssl x509 -req -in lab-informatika.csr -CA cacert.pem -CAkey ca.key -CAcreateserial -extfile lab-informatika.txt -sha256 -days 7200 -out lab-informatika.crt
+
+
+
+
+
+## 6. nginx  DAN BIND9(BIND9 SAYA MODIFIKASI SENDIRI TIDAK ADA DI SARAN AWAL)
 
 `/etc/nginx/sites-available/lab-informatika`:
 
 ```nginx
 server {
     listen 80;
-    server_name lab.hilarius.lan 192.168.1.10;
+    server_name hilarius.com 10.10.10.11;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
     http2 on;
-    server_name lab.hilarius.lan 192.168.1.10;
+    server_name hilarius.com 10.10.10.11;
 
     ssl_certificate     /etc/ssl/certs/lab-informatika.crt;
     ssl_certificate_key /etc/ssl/private/lab-informatika.key;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNull:!MD5;
 
     # Unggahan file praktikum: sedikit di atas MAX_UPLOAD_MB
     client_max_body_size 30m;
@@ -232,7 +260,48 @@ User `www-data` perlu bisa membaca `.next/static` untuk blok `alias` di atas:
 sudo chmod o+x /srv/lab-informatika
 sudo chmod -R o+rX /srv/lab-informatika/.next/static
 ```
-
+## BIND9(SENDIRI) 
+cd /etc/bind
+nano named.conf.local 
+  zone "hilarius.com" {
+    type master;
+    file "/etc/bind/db.hilarius";
+  };
+  zone "10.10.10.in-addr.arpa" {
+    type master;
+    file "/etc/bind/db.11";
+  };
+nano db.hilarius
+  $TTL 1D
+  @ IN  SOA hilarius.com. admin.hilarius.com. (
+    1 1H 1D 1H 1D
+  )
+  @ IN  NS  hilarius.com.
+  @ IN  A  10.10.10.11
+nano db.11
+  $TTL 1D
+  @ IN  SOA hilarius.com. admin.hilarius.com. (
+    1 1H 1D 1H 1D
+  )
+  @ IN  NS  hilarius.com.
+  @ IN  PTR 11
+nano named.conf.options
+  acl "trusted" {
+    127.0.0.0/8;
+    10.10.10.10; ##alamat server pc host yg jalankan debian vm
+    10.10.10.11; ##alamat debian vm
+  };
+  options {
+    file "/var/cache/bind"
+    recursion yes;
+    allow-recursion {trusted;};
+    allow-queery {any;};
+    forwarders { 8.8.8.8; };
+    dnssec-validation {no;};
+    listen-on {any;};
+    listen-on-v6 {any;};
+  };
+##
 (Atau hapus blok `location /_next/static/` — Next.js juga bisa melayaninya sendiri.)
 
 File praktikum (`/berkas/...`) sengaja tetap lewat Next.js: aplikasi memastikan file selalu
@@ -240,6 +309,8 @@ diunduh (bukan dibuka di browser) dan memakai nama aslinya.
 
 Bila memakai firewall: `sudo ufw allow 'Nginx Full'`. Port 3000 tidak perlu dibuka.
 
+
+## SAYA BELUM MELAKUKAN LANGKAH DIBAWAH INI KARENA BELUM MERASA BUTUH
 ## 7. Backup SQLite & file unggahan
 
 `/usr/local/bin/backup-lab-informatika`:

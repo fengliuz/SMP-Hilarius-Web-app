@@ -63,4 +63,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
+
+
+#INFO PENTING BAGI AI 
+SETELAH MERANCANG WEB , SAYA PADA PLAN AWAL HANYA INGIN DEPLOY DI DEBIAN SERVER LOKAL , DAN MEMASANG MENGGUNANAKAN NGINX SERTA BIND9 SILAHKAN PERHATIKAN LANGKAH DEPLOY.md yang telah saya buat
+LALU SAYA BERUBAH PIKIRAN UNTUK COBA DEPLOY KE INTERNET SECARA GRATIS VIA VERCEL DAN TERNYATA BISA MENGGUNAKAN TURSO GRATIS DAN SAYA MIGRASIKAN PENYIMPANAN DATA DARI SQLITE MANDIRI KE TURSO
+YANG SAYA UBAH KEMARIN DARI KODE ITU @/db/index.ts dan @/scripts/db-setup.ts
+
 <!-- END:nextjs-agent-upgrade -->
