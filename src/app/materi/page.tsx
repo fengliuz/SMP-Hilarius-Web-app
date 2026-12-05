@@ -14,8 +14,9 @@ export default async function MateriCatalogPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#FCFBF0] text-[#1E293B]">
       <Navbar />
+
       <header className="flex">
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col flex-wrap">
         <MateriCatalog courses={courses} />
       </main>
       </header>

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Footer from "@/components/Footer";
 import Globe3D from "@/components/Globe3D";
+import IconCube3D from "@/components/3d/IconCube3D";
 import Navbar from "@/components/Navbar";
 import Atom3D from "@/components/3d/Atom3D";
 import {
@@ -90,9 +91,9 @@ export default async function HomePage() {
               className="object-cover object-center opacity-55"
             />
             {/* Fading horizontal dari kiri (#FCFBF2 pekat agar teks bersih) ke kanan */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#ffffffad] via-[#FCFBF2]/85 to-[#FCFBF2]/45" />
+            <div className="absolute inset-0 bg-linear-to-r from-[#ffffffad] via-[#FCFBF2]/85 to-[#FCFBF2]/45" />
             {/* Fading vertikal atas & bawah agar menyatu lembut dengan latar halaman */}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#FCFBF2]/75 via-transparent to-[#FCFBF2]" />
+            <div className="absolute inset-0 bg-linear-to-b from-[#FCFBF2]/75 via-transparent to-[#FCFBF2]" />
           </div>
 
           <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-20">
@@ -142,7 +143,8 @@ export default async function HomePage() {
 
             {/* Kanan: Bola Dunia 3D Interaktif + Ikon 3D Buku & Komputer */}
             <div className="lg:col-span-5">
-              <Globe3D />
+              <Globe3D ></Globe3D>
+              <IconCube3D className="min-w-1"></IconCube3D>
             </div>
           </div>
         </section>

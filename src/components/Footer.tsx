@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Clock, MapPin, ShieldCheck } from "lucide-react";
 import { labInfo } from "@/data/mockData";
-
+import IconCube3D from "./3d/IconCube3D";
 export default function Footer() {
   return (
     <footer className="border-t-4 border-[#EAB308] bg-[#F6F2DC] text-slate-700">

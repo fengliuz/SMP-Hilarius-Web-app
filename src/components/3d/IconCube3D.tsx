@@ -39,7 +39,7 @@ const FACE_TRANSFORMS = [
  * Kubus 3D murni CSS (transform-style: preserve-3d) dengan ikon materi di
  * tiap sisi. Berputar otomatis, bisa di-drag, dan berhenti saat di-hover.
  */
-export default function IconCube3D({ size = 170, faces = DEFAULT_FACES, className = "" }: IconCube3DProps) {
+export default function IconCube3D({ size = 100, faces = DEFAULT_FACES, className = "" }: IconCube3DProps) {
   const cubeRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<HTMLDivElement | null>(null);
 

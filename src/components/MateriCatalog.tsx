@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { BookOpen, RotateCcw, Search, X } from "lucide-react";
 import CourseCard from "@/components/CourseCard";
 import type { Course, GradeLevel } from "@/data/courseTypes";
+import CodeHelix3D from "@/components/3d/CodeHelix3D";
 
 interface MateriCatalogProps {
   courses: Course[];
@@ -39,37 +40,40 @@ export default function MateriCatalog({ courses }: MateriCatalogProps) {
   return (
     <>
       {/* Header Halaman Katalog */}
-      <section className="border-b-4 border-[#EAB308] bg-gradient-to-b from-[#FCFBF0] to-[#F7F3DF]">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-          <div className="max-w-3xl space-y-4">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#EAB308] bg-[#FEF9C3] px-3.5 py-1 text-xs font-extrabold text-[#1E293B]">
-              <BookOpen className="h-3.5 w-3.5 text-[#1D4ED8]" />
-              <span>Kurikulum Informatika SMP</span>
-            </span>
-
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-4xl">
-              Katalog Materi{" "}
-              <span className="relative inline-block text-[#1D4ED8]">
-                Pembelajaran
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-1 left-0 h-2 w-full rounded-full bg-[#FACC15]/80"
-                />
+      <section className="border-b-4 border-[#EAB308] bg-linear-to-b from-[#FCFBF0] to-[#F7F3DF]">
+        <div className="mx-auto max-w-7xl flex px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+          <div>
+            <div className="max-w-2xl space-y-4">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#EAB308] bg-[#FEF9C3] px-3.5 py-1 text-xs font-extrabold text-[#1E293B]">
+                <BookOpen className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                <span>Kurikulum Informatika SMP</span>
               </span>
-            </h1>
 
-            <p className="text-sm leading-relaxed text-slate-700 sm:text-base">
-              Pilih materi sesuai jenjang kelas atau cari topik yang ingin kamu
-              pelajari. Setiap materi dilengkapi bacaan per bab, contoh kode
-              siap salin, berkas praktikum, dan kuis latihan mandiri.
-            </p>
+              <h1 className="text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-4xl">
+                Katalog Materi{" "}
+                <span className="relative inline-block text-[#1D4ED8]">
+                  Pembelajaran
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-1 left-0 h-2 w-full rounded-full bg-[#FACC15]/80"
+                  />
+                </span>
+              </h1>
+
+              <p className="text-sm leading-relaxed text-slate-700 sm:text-base">
+                Pilih materi sesuai jenjang kelas atau cari topik yang ingin
+                kamu pelajari. Setiap materi dilengkapi bacaan per bab, contoh
+                kode siap salin, berkas praktikum, dan kuis latihan mandiri.
+              </p>
+            </div>
+            <div className="mt-7 flex h-1.5 w-full overflow-hidden rounded-full bg-[#EADFA8]">
+              <div className="w-2/3 bg-[#1D4ED8]" />
+              <div className="w-1/3 bg-[#FACC15]" />
+            </div>
           </div>
 
+          <CodeHelix3D />
           {/* Garis Aksen Biru-Kuning */}
-          <div className="mt-7 flex h-1.5 w-full overflow-hidden rounded-full bg-[#EADFA8]">
-            <div className="w-2/3 bg-[#1D4ED8]" />
-            <div className="w-1/3 bg-[#FACC15]" />
-          </div>
         </div>
       </section>
 
@@ -146,7 +150,9 @@ export default function MateriCatalog({ courses }: MateriCatalogProps) {
               </span>{" "}
               materi
               {selectedGrade !== "Semua" ? ` untuk ${selectedGrade}` : ""}
-              {searchQuery.trim() ? ` dengan kata kunci "${searchQuery.trim()}"` : ""}
+              {searchQuery.trim()
+                ? ` dengan kata kunci "${searchQuery.trim()}"`
+                : ""}
             </p>
             {(selectedGrade !== "Semua" || searchQuery.trim() !== "") && (
               <button

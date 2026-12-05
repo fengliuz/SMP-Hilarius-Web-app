@@ -121,9 +121,9 @@ export const labInfo: LabInfo = {
   schoolName: "SMP Santo Hilarius Parittiga",
   foundationName: "Yayasan Tunas Karya Keuskupan Pangkalpinang",
   labName: "Lab Informatika",
-  location: "Gedung Utama Lantai 2, Ruang Lab Komputer",
+  location: "Lantai 1 Samping Perpustakaan, Ruang Lab Komputer",
   address:
-    "Jl. Raya Parittiga, Kec. Parittiga, Kab. Bangka Barat, Kep. Bangka Belitung",
+    "Jl. Airkuang, Kec. Parittiga, Kab. Bangka Barat, Kep. Bangka Belitung",
   statusLabel: "Lab Terbuka untuk Praktikum",
   isOpen: true,
   networkNote:
