@@ -1,8 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getPublishedCourses } from "@/lib/courses";
 
-export const dynamic = "force-dynamic";
-
 const BASE_URL = "https://hilarius.vercel.app";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
