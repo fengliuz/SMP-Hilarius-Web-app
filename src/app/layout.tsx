@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description:
     "Portal informasi laboratorium dan platform pembelajaran mandiri Informatika SMP Santo Hilarius Parittiga.",
   verification: {
-    google: "3QpJ6rngFZSIL_6R9fuxR1WCKKRK4z1FfGs1yLDYbVE",
+    google: "duKV89_fjClJruALzh5i_yS3IwFOQTuywRqfiq3zpfs",
   },
 };
 
