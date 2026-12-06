@@ -31,7 +31,16 @@ export const metadata: Metadata = {
     google: "duKV89_fjClJruALzh5i_yS3IwFOQTuywRqfiq3zpfs",
   },
 };
-
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Lab Informatika SMP St. Hilarius Parittiga",
+  alternateName: [
+    "Lab Informatika | SMP St. Hilarius Parittiga",
+    "Lab Informatika SMP Santo Hilarius Parittiga",
+  ],
+  url: "https://hilarius.vercel.app",
+};
 export default function RootLayout({
   children,
 }: Readonly<{
