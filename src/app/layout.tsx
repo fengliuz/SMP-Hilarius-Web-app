@@ -16,8 +16,17 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Lab Informatika | SMP St. Hilarius Parittiga",
+  
   description:
     "Portal informasi laboratorium dan platform pembelajaran mandiri Informatika SMP Santo Hilarius Parittiga.",
+  openGraph: {
+    siteName: "Lab Informatika SMP St. Hilarius Parittiga",
+    type: "website",
+  },
+  icons: {
+    icon: "/icon.png",
+    apple: "/apple-icon.png",
+  },
   verification: {
     google: "duKV89_fjClJruALzh5i_yS3IwFOQTuywRqfiq3zpfs",
   },
