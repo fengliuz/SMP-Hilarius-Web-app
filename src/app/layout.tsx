@@ -52,7 +52,12 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#FCFBF0] text-[#1E293B] selection:bg-[#FACC15]/40 selection:text-[#1E293B]">
+        <script
+  type="application/ld+json"
+  dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+/>
         {children}
+
       </body>
     </html>
   );
